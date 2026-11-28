@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Карта Башкортостана (Все 54 района + дороги)</title>
 <style>
     html, body {
@@ -12,6 +12,11 @@
         height: 100%;
         overflow: hidden;
     }
+html, body {
+    touch-action: none; /* На самой карте запрещаем любой системный зум и сдвиг страницы */
+}
+
+
 
     body {
         background-color: #f0f2f5;
@@ -72,7 +77,7 @@
      :root {
         --road-color: #3b4046;        /* Дневной цвет графитового асфальта */
         --road-width: 2.2;
-        --road-opacity: 0.4;
+        --road-opacity: 0.5;
         --district-label-opacity: 0.6;
         --city-label-opacity: 1;
     }
@@ -340,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
         zoomAnimMs: 650,
         vehicleIntervalMs: 19000,   // Частота появления транспорта (в миллисекундах)
         vehicleDurationMs: 10000,  // Время проезда транспорта (в миллисекундах)
-        vehicleScale: 3.5,           // Размер транспорта (масштаб)
+        vehicleScale: 4.0,           // Размер транспорта (масштаб)
 
         // Настройки границ
         outerBorderColor: '#28713E',
@@ -388,23 +393,23 @@ document.addEventListener('DOMContentLoaded', () => {
         animals: {
             bear: {
                 districts: ['Бурзянский', 'Караидельский'],
-                scaleMultiplier: 0.9
+                scaleMultiplier: 1
             },
             horse: {
                 districts: ['Абзелиловский', 'Зианчуринский'],
-                scaleMultiplier: 1.0
+                scaleMultiplier: 1
             },
             eagle: {
                 districts: ['Хайбуллинский'],
-                scaleMultiplier: 0.5
+                scaleMultiplier: 1
             },
             roedeer: {
                 districts: ['Туймазинский', 'Бакалинский', 'Шаранский', 'Ермекеевский'],
-                scaleMultiplier: 0.9
+                scaleMultiplier: 1
             },
             bee: {
                 districts: ['Белорецкий'],
-                scaleMultiplier: 0.5
+                scaleMultiplier: 1
             }
         },
 
@@ -448,7 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let hoverSlideshow = null;
     let currentDistrict = null;
 
-    let effectsEnabled = true;
+    let effectsEnabled = false;
 
       
     /* ================================================================
@@ -981,12 +986,7 @@ document.addEventListener('DOMContentLoaded', () => {
        ПАНЕЛЬ УПРАВЛЕНИЯ: ТУМБЛЕРЫ ЭФФЕКТОВ И ТЕМЫ (ЕДИНЫЙ СТИЛЬ)
        ================================================================ */
 
-    // Удаляем старые кнопки, если они уже были созданы
-    const oldEffectsBtn = document.getElementById('effects-toggle');
-    if (oldEffectsBtn) oldEffectsBtn.remove();
-    const oldThemeBtn = document.getElementById('theme-toggle');
-    if (oldThemeBtn) oldThemeBtn.remove();
-
+   
     // Вспомогательная фабрика для создания одинаковых стильных тумблеров
     function createModernToggle({ id, rightPx, iconLeft, iconRight, initialTooltip }) {
         const btn = document.createElement('button');
@@ -1080,7 +1080,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return { btn, knob, tooltip };
     }
 
-    // 1. Создаем ТУМБЛЕР ЭФФЕКТОВ (слева, right: 104px)
+    // 1. Создаем ТУМБЛЕР МУЗЫКИ (слева от эффектов, right: 192px)
+    const musicUI = createModernToggle({
+        id: 'music-toggle',
+        rightPx: 192,
+        iconLeft: '🎵',
+        iconRight: '🔇',
+        initialTooltip: 'Включить музыку (курай)'
+    });
+
+    // 2. Создаем ТУМБЛЕР ЭФФЕКТОВ (в центре, right: 104px)
     const effectsUI = createModernToggle({
         id: 'effects-toggle',
         rightPx: 104,
@@ -1089,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initialTooltip: 'Отключить эффекты'
     });
 
-    // 2. Создаем ТУМБЛЕР ТЕМЫ (справа в углу, right: 16px)
+    // 3. Создаем ТУМБЛЕР ТЕМЫ (справа в углу, right: 16px)
     const themeUI = createModernToggle({
         id: 'theme-toggle',
         rightPx: 16,
@@ -1097,6 +1106,56 @@ document.addEventListener('DOMContentLoaded', () => {
         iconRight: '🌙',
         initialTooltip: 'Включить ночной режим'
     });
+
+    // --- АУДИОПЛЕЕР ДЛЯ ФАЙЛА "kuray.mp3" ---
+    const kurayAudio = new Audio('kuray.mp3');
+    kurayAudio.loop = true;
+    kurayAudio.volume = 0.5;
+    let musicEnabled = false;
+
+    function updateMusicSwitchUI() {
+        const isDark = document.body.classList.contains('dark-mode');
+
+        if (musicEnabled) {
+            musicUI.knob.style.transform = 'translateX(32px)';
+            musicUI.knob.textContent = '🎵';
+            musicUI.knob.style.background = '#ffffff';
+            musicUI.btn.style.background = isDark
+                ? 'linear-gradient(135deg, #00b894, #0984e3)'
+                : 'linear-gradient(135deg, #00b894, #55efc4)';
+            musicUI.btn.style.borderColor = 'rgba(255, 255, 255, 0.35)';
+            musicUI.btn.style.boxShadow = '0 4px 16px rgba(0, 184, 148, 0.4)';
+            musicUI.tooltip.textContent = 'Выключить музыку';
+            musicUI.btn.setAttribute('aria-label', 'Выключить музыку');
+        } else {
+            musicUI.knob.style.transform = 'translateX(0px)';
+            musicUI.knob.textContent = '🔇';
+            musicUI.knob.style.background = isDark ? '#3b3b4f' : '#ffffff';
+            musicUI.btn.style.background = isDark ? '#232332' : '#dfe6e9';
+            musicUI.btn.style.borderColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+            musicUI.btn.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.2)';
+            musicUI.tooltip.textContent = 'Включить музыку (курай)';
+            musicUI.btn.setAttribute('aria-label', 'Включить музыку (курай)');
+        }
+    }
+
+    function toggleMusic() {
+        if (!musicEnabled) {
+            kurayAudio.play().then(() => {
+                musicEnabled = true;
+                updateMusicSwitchUI();
+            }).catch(() => {
+                musicEnabled = false;
+                updateMusicSwitchUI();
+            });
+        } else {
+            kurayAudio.pause();
+            musicEnabled = false;
+            updateMusicSwitchUI();
+        }
+    }
+
+    musicUI.btn.addEventListener('click', toggleMusic);
 
     // --- ОБНОВЛЕНИЕ ВНЕШНЕГО ВИДА ТУМБЛЕРА ЭФФЕКТОВ ---
     function updateEffectsSwitchUI() {
@@ -1153,7 +1212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.toggle('dark-mode', isDark);
 
         if (isDark) {
-            // Ночной режим (бегунок справа, глубокий звёздный индиго)
             themeUI.knob.style.transform = 'translateX(32px)';
             themeUI.knob.textContent = '🌙';
             themeUI.knob.style.background = '#2a2a3e';
@@ -1163,7 +1221,6 @@ document.addEventListener('DOMContentLoaded', () => {
             themeUI.tooltip.textContent = 'Включить дневной режим';
             themeUI.btn.setAttribute('aria-label', 'Включить дневной режим');
         } else {
-            // Дневной режим (бегунок слева, тёплое солнечное небо)
             themeUI.knob.style.transform = 'translateX(0px)';
             themeUI.knob.textContent = '☀️';
             themeUI.knob.style.background = '#ffffff';
@@ -1174,8 +1231,9 @@ document.addEventListener('DOMContentLoaded', () => {
             themeUI.btn.setAttribute('aria-label', 'Включить ночной режим');
         }
 
-        // Синхронно обновляем оттенки тумблера эффектов
+        // Синхронно обновляем оттенки тумблеров эффектов и музыки
         updateEffectsSwitchUI();
+        updateMusicSwitchUI();
 
         try { localStorage.setItem('bmap-theme', isDark ? 'dark' : 'light'); } catch (e) {}
         if (typeof initParticles === 'function') initParticles();
@@ -3306,40 +3364,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (index === 3) mainPath = p; // Запоминаем основное русло для расчёта длины и рыб
         });
 
-        // 2. АНИМИРОВАННЫЙ БЛИК ТЕЧЕНИЯ (На отдельном слое, едва заметный и мягкий)
-        const currentPath = document.createElementNS(svgNS, 'path');
-        currentPath.setAttribute('d', river.d);
-        currentPath.setAttribute('fill', 'none');
-        currentPath.setAttribute('stroke', '#ebf5fb');
-        currentPath.setAttribute('stroke-width', '0.45');
-        currentPath.setAttribute('stroke-dasharray', '4 16');
-        currentPath.setAttribute('stroke-linecap', 'round');
-        currentPath.setAttribute('opacity', '0.25');
-        currentPath.setAttribute('class', 'river-current-line');
-        g.appendChild(currentPath);
-
-        if (mainPath && (/белая|уфа|дёма|дема|ай|юрюзань|нугуш|сакмара/i.test(river.name || '') || riverPathsList.length < 3)) {
-            riverPathsList.push(mainPath);
-        }
-
-        // 3. ПОДПИСЬ РЕКИ (если задано name)
-        if (mainPath && river.name) {
-            try {
-                const pathLength = mainPath.getTotalLength();
-                const midPoint = mainPath.getPointAtLength(pathLength / 2);
-                const nextPoint = mainPath.getPointAtLength(Math.min(pathLength, pathLength / 2 + 10));
-                let angle = Math.atan2(nextPoint.y - midPoint.y, nextPoint.x - midPoint.x) * 180 / Math.PI;
-                if (angle > 90 || angle < -90) angle += 180;
-
-                const text = document.createElementNS(svgNS, 'text');
-                text.setAttribute('x', midPoint.x);
-                text.setAttribute('y', midPoint.y - 3.5);
-                text.setAttribute('class', 'river-label');
-                text.setAttribute('transform', `rotate(${angle.toFixed(1)}, ${midPoint.x.toFixed(1)}, ${midPoint.y.toFixed(1)})`);
-                text.textContent = river.name;
-                g.appendChild(text);
-            } catch (e) {}
-        }
+       
 
         riversLayer.appendChild(g);
     });
@@ -3896,28 +3921,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 🐻 Медведи
         if (typeof createBear === 'function') {
-            spawnRoamingAnimal('Караидельский', createBear, { scale: 0.46, speed: 6, animClass: 'animal-bear' });
-            spawnRoamingAnimal('Аскинский',     createBear, { scale: 0.45, speed: 6, animClass: 'animal-bear' });
-            spawnRoamingAnimal('Нуримановский', createBear, { scale: 0.45, speed: 6, animClass: 'animal-bear' });
-            spawnRoamingAnimal('Белорецкий',    createBear, { scale: 0.48, speed: 6, animClass: 'animal-bear' });
-            spawnRoamingAnimal('Бурзянский',    createBear, { scale: 0.50, speed: 6, animClass: 'animal-bear' });
+            spawnRoamingAnimal('Караидельский', createBear, { scale: 0.6, speed: 4, animClass: 'animal-bear' });
+            spawnRoamingAnimal('Аскинский',     createBear, { scale: 0.6, speed: 4, animClass: 'animal-bear' });
+            spawnRoamingAnimal('Нуримановский', createBear, { scale: 0.6, speed: 4, animClass: 'animal-bear' });
+            spawnRoamingAnimal('Белорецкий',    createBear, { scale: 0.6, speed: 4, animClass: 'animal-bear' });
+            spawnRoamingAnimal('Бурзянский',    createBear, { scale: 0.6, speed: 4, animClass: 'animal-bear' });
         }
 
         // 🐎 Лошади
         if (typeof createHorse === 'function') {
-            spawnRoamingAnimal('Дуванский',     createHorse, { scale: 0.44, speed: 10, animClass: 'animal-gallop' });
-            spawnRoamingAnimal('Учалинский',    createHorse, { scale: 0.44, speed: 10, animClass: 'animal-gallop' });
-            spawnRoamingAnimal('Абзелиловский', createHorse, { scale: 0.45, speed: 10, animClass: 'animal-gallop' });
-            spawnRoamingAnimal('Баймакский',    createHorse, { scale: 0.44, speed: 9,  animClass: 'animal-gallop' });
-            spawnRoamingAnimal('Хайбуллинский', createHorse, { scale: 0.44, speed: 10, animClass: 'animal-gallop' });
+            spawnRoamingAnimal('Дуванский',     createHorse, { scale: 0.6, speed: 10, animClass: 'animal-gallop' });
+            spawnRoamingAnimal('Учалинский',    createHorse, { scale: 0.6, speed: 10, animClass: 'animal-gallop' });
+            spawnRoamingAnimal('Абзелиловский', createHorse, { scale: 0.6, speed: 10, animClass: 'animal-gallop' });
+            spawnRoamingAnimal('Баймакский',    createHorse, { scale: 0.6, speed: 9,  animClass: 'animal-gallop' });
+            spawnRoamingAnimal('Хайбуллинский', createHorse, { scale: 0.6, speed: 10, animClass: 'animal-gallop' });
 }
 // 🦌 Косули
 if (typeof createRoeDeer === 'function') {
-spawnRoamingAnimal('Бирский',       createRoeDeer, { scale: 0.44, speed: 8, animClass: 'animal-walk' });
-spawnRoamingAnimal('Иглинский',     createRoeDeer, { scale: 0.43, speed: 8, animClass: 'animal-walk' });
-spawnRoamingAnimal('Гафурийский',   createRoeDeer, { scale: 0.44, speed: 8, animClass: 'animal-walk' });
-spawnRoamingAnimal('Ишимбайский',   createRoeDeer, { scale: 0.44, speed: 8, animClass: 'animal-walk' });
-spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, speed: 8, animClass: 'animal-walk' });
+spawnRoamingAnimal('Бирский',       createRoeDeer, { scale: 0.6, speed: 8, animClass: 'animal-walk' });
+spawnRoamingAnimal('Иглинский',     createRoeDeer, { scale: 0.6, speed: 8, animClass: 'animal-walk' });
+spawnRoamingAnimal('Гафурийский',   createRoeDeer, { scale: 0.6, speed: 8, animClass: 'animal-walk' });
+spawnRoamingAnimal('Ишимбайский',   createRoeDeer, { scale: 0.6, speed: 8, animClass: 'animal-walk' });
+spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed: 8, animClass: 'animal-walk' });
 }
 }, 1200);
 
@@ -3934,171 +3959,178 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             return node;
         };
 
-        // Глубокий многослойный градиент тёмно-бурого меха (тёплый отлив на холке -> тёмный низ)
+        // 1. НАСТОЯЩИЕ SVG-ГРАДИЕНТЫ (ТЁМНО-БУРЫЕ С ПЛАВНЫМИ ПЕРЕХОДАМИ СВЕТА И ТЕНИ)
         const defs = el('defs', {});
-        const bodyGrad = el('linearGradient', { id: `bear-b-${uid}`, x1: '20%', y1: '0%', x2: '80%', y2: '100%' });
-        bodyGrad.innerHTML = `
-            <stop offset="0%" stop-color="#6e3b1e"/>
-            <stop offset="45%" stop-color="#47230f"/>
-            <stop offset="100%" stop-color="#241005"/>
-        `;
+
+        // Плавный объёмный градиент корпуса (тёмно-каштановая холка -> густой бурый -> почти чёрный низ)
+        const bodyGrad = el('radialGradient', {
+            id: `bear-b-${uid}`,
+            cx: '45%', cy: '20%', r: '75%', fx: '42%', fy: '15%'
+        });
+        [
+            { offset: '0%',   color: '#6e3a1c' }, // Тёплый тёмно-каштановый отлив на холке
+            { offset: '35%',  color: '#47220e' }, // Глубокий бурый мех
+            { offset: '70%',  color: '#291206' }, // Тёмный шоколадно-бурый бок
+            { offset: '100%', color: '#140802' }  // Глубокая тень под брюхом
+        ].forEach(s => bodyGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
         defs.appendChild(bodyGrad);
 
-        const legGrad = el('linearGradient', { id: `bear-l-${uid}`, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
-        legGrad.innerHTML = `
-            <stop offset="0%" stop-color="#4e2712"/>
-            <stop offset="100%" stop-color="#1f0d04"/>
-        `;
+        // Плавный градиент мускулистых лап
+        const legGrad = el('linearGradient', { id: `bear-l-${uid}`, x1: '0%', y1: '0%', x2: '20%', y2: '100%' });
+        [
+            { offset: '0%',   color: '#45200c' },
+            { offset: '55%',  color: '#261005' },
+            { offset: '100%', color: '#120601' }
+        ].forEach(s => legGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
         defs.appendChild(legGrad);
+
+        // Приглушённая тёмно-ореховая морда
+        const muzzleGrad = el('linearGradient', { id: `bear-m-${uid}`, x1: '0%', y1: '0%', x2: '100%', y2: '40%' });
+        [
+            { offset: '0%',   color: '#4a2410' },
+            { offset: '60%',  color: '#6e3f23' },
+            { offset: '100%', color: '#522c16' }
+        ].forEach(s => muzzleGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+        defs.appendChild(muzzleGrad);
+
         g.appendChild(defs);
 
-        // 1. ТЕНЬ НА ЗЕМЛЕ
-        const shadow = el('ellipse', {
-            cx: '0', cy: '14', rx: '21', ry: '5.5',
-            fill: 'rgba(0, 0, 0, 0.45)'
-        });
-        shadow.style.filter = 'blur(1.2px)';
-        g.appendChild(shadow);
+        // 2. КОНТАКТНАЯ ТЕНЬ НА ЗЕМЛЕ
+        g.appendChild(el('ellipse', {
+            cx: '1', cy: '14.2', rx: '22', ry: '4.5',
+            fill: 'rgba(0, 0, 0, 0.36)'
+        }));
 
-        // Контейнер корпуса с тяжёлой косолапой перевалкой
         const bearBody = el('g', {});
         bearBody.appendChild(el('animateTransform', {
             attributeName: 'transform',
             type: 'translate',
-            values: '0,0; 0,-0.8; 0,0',
-            dur: '1.2s',
+            values: '0,0; 0,-0.7; 0,0; 0,-0.5; 0,0',
+            dur: '1.3s',
             repeatCount: 'indefinite'
         }));
 
-        // 2. ДАЛЬНИЕ ЛАПЫ (левая пара — глубокая тень, с выраженными ступнями)
-        const farLegs = el('g', { class: 'legs-far' });
-        farLegs.appendChild(el('path', {
-            d: 'M -13,1 L -15,10 L -16,13.5 L -10,13.5 L -10.5,9.5 L -7.5,2 Z',
-            fill: '#1e0d04'
+        // 3. ДАЛЬНИЕ ЛАПЫ (в глубокой тени)
+        const farBackLeg = el('path', {
+            d: 'M -13.5,0 C -14.5,4.5 -13,8.5 -12,11.5 L -12.5,13.8 L -6.5,13.8 C -6.5,11.8 -7.5,11 -8.2,10.5 C -8,6.5 -8,3 -9,0 Z',
+            fill: '#140802'
+        });
+        farBackLeg.appendChild(el('animateTransform', {
+            attributeName: 'transform', type: 'rotate',
+            values: '-10 -11 1; 9 -11 1; -10 -11 1', dur: '1.3s', repeatCount: 'indefinite'
         }));
-        farLegs.appendChild(el('path', {
-            d: 'M 7,1 L 8.5,10 L 9,13.5 L 14.5,13.5 L 13.5,9.5 L 12,1 Z',
-            fill: '#1e0d04'
-        }));
-        farLegs.appendChild(el('animateTransform', {
-            attributeName: 'transform',
-            type: 'rotate',
-            values: '-5 0 4; 5 0 4; -5 0 4',
-            dur: '1.2s',
-            repeatCount: 'indefinite'
-        }));
-        bearBody.appendChild(farLegs);
+        bearBody.appendChild(farBackLeg);
 
-        // 3. МОЩНЫЙ СИЛУЭТ МЕДВЕДЯ (высокая мохнатая холка, опущенная голова, без хвоста-шарика)
+        const farFrontLeg = el('path', {
+            d: 'M 6.5,0.5 C 6.5,5 7.5,8.5 8.5,11.5 L 8,13.8 L 14,13.8 C 14,11.8 13,11 12.2,10.5 C 12,6.5 11.5,3 10.5,0.5 Z',
+            fill: '#140802'
+        });
+        farFrontLeg.appendChild(el('animateTransform', {
+            attributeName: 'transform', type: 'rotate',
+            values: '10 9 1; -9 9 1; 10 9 1', dur: '1.3s', repeatCount: 'indefinite'
+        }));
+        bearBody.appendChild(farFrontLeg);
+
+        // 4. ЧИСТЫЙ МОЩНЫЙ СИЛУЭТ МЕДВЕДЯ
         const silhouette = el('path', {
             d: `
-                M -17,-1
-                C -18,-7 -13,-10 -6,-10
-                C 0,-10 5,-14 11,-13.5
-                C 14.5,-13.2 17,-10.5 19,-9.5
-                C 22,-9 25,-6.5 26.5,-4
-                C 27,-2.5 25.5,-1 23,-1.2
-                L 19.5,-1.5
-                C 18.5,1 16,3.5 13,5
-                C 8,7.5 1,7.5 -6,6.5
-                C -12,5.8 -16,3.5 -17,-1 Z
+                M -17.5,-2.5
+                C -18.5,-7.5 -14.5,-11.5 -8.5,-11.2
+                C -4.5,-11 -1,-10.2 2.5,-12.5
+                C 6,-14.8 10.5,-15 14,-13
+                C 16.5,-11.5 18,-9.8 19.5,-9.2
+                C 22.5,-8.8 25.5,-6.8 27,-4.3
+                C 27.3,-2.8 26,-1.4 23.5,-1.5
+                L 19.2,-1.6
+                C 18.2,1.2 15.8,4 12.5,5.6
+                C 7.5,8 0.5,8.2 -6.5,7.2
+                C -12.5,6.4 -16.8,3.2 -17.5,-2.5 Z
             `,
             fill: `url(#bear-b-${uid})`,
-            stroke: '#140802',
-            'stroke-width': '0.8',
+            stroke: '#120601',
+            'stroke-width': '0.65',
             'stroke-linejoin': 'round'
         });
         bearBody.appendChild(silhouette);
 
-        // 4. ШЕРСТЯНЫЕ ПРЯДИ И СВЕТОТЕНЬ НА КОРПУСЕ (чтобы цвет не был плоским)
-        // Тёплый блик густой шерсти на загривке (холке)
+        // 5. МЯГКИЕ ЦВЕТОВЫЕ ПЕРЕХОДЫ ОБЪЁМА НА ШЕРСТИ
+        // Тёплый тёмно-каштановый блик вдоль холки и спины
         bearBody.appendChild(el('path', {
-            d: 'M -3,-9.5 Q 5,-13 13,-11.5 Q 7,-9.5 -3,-9.5 Z',
-            fill: '#8c4f2b', opacity: '0.55'
+            d: 'M -12,-9.8 C -7,-10.2 -2,-9.5 3,-11.6 C 7,-13.4 11,-13 13.8,-11.2 C 10.2,-10.6 6,-9.6 1.5,-8.6 C -3.5,-7.6 -8.5,-8.4 -12,-9.8 Z',
+            fill: '#7d4422', opacity: '0.45'
         }));
-        // Мохнатая грива на груди и плече
+        // Плавная тень плечевой лопатки
         bearBody.appendChild(el('path', {
-            d: 'M 14,-8 Q 17,-4 15.5,1 Q 13.5,-2 14,-8 Z',
-            fill: '#5c2f16', opacity: '0.7'
-        }));
-        // Косматые пряди по нижнему краю брюха
-        bearBody.appendChild(el('path', {
-            d: 'M -10,5.8 L -8.5,7.2 L -7,6 L -5,7.5 L -3.5,6.2',
-            fill: 'none', stroke: '#241005', 'stroke-width': '0.9', 'stroke-linecap': 'round'
+            d: 'M 2.5,-7.5 C 4.5,-4 4.2,0.5 2,4.5 C 0.5,1 0.8,-3.5 2.5,-7.5 Z',
+            fill: '#1a0a03', opacity: '0.45'
         }));
 
-        // 5. ДЕТАЛИ МЕДВЕЖЬЕЙ ГОЛОВЫ (без «пятачка» — тёмная вытянутая морда и густые бакенбарды)
-        // Дальнее ушко
+        // 6. ГОЛОВА МЕДВЕДЯ
         bearBody.appendChild(el('circle', {
-            cx: '17.5', cy: '-11.5', r: '2.1',
-            fill: '#241005', stroke: '#140802', 'stroke-width': '0.5'
-        }));
-        // Ближнее округлое ушко (слегка отведено назад)
-        bearBody.appendChild(el('circle', {
-            cx: '14.5', cy: '-11.2', r: '2.4',
-            fill: '#47230f', stroke: '#140802', 'stroke-width': '0.6'
+            cx: '18.2', cy: '-11.8', r: '2.0',
+            fill: '#1c0b03', stroke: '#120601', 'stroke-width': '0.5'
         }));
         bearBody.appendChild(el('circle', {
-            cx: '14.5', cy: '-11.2', r: '1',
-            fill: '#7c441e'
+            cx: '15.2', cy: '-11.5', r: '2.35',
+            fill: '#3d1c0a', stroke: '#120601', 'stroke-width': '0.55'
+        }));
+        bearBody.appendChild(el('circle', {
+            cx: '15.3', cy: '-11.4', r: '1.05',
+            fill: '#6e3b1e'
         }));
 
-        // Тёмно-бурая переносица и морда (вместо светлого «пятачка»)
         bearBody.appendChild(el('path', {
-            d: 'M 20,-8.5 C 23,-8 25.5,-6 26.2,-4 C 26.5,-2.8 25,-1.8 22.5,-2 L 19.5,-2.5 Z',
-            fill: '#6b3e23'
+            d: 'M 20.2,-8.6 C 23.2,-8.2 25.8,-6.3 26.6,-4.2 C 26.8,-2.8 25.4,-1.8 22.8,-2.0 L 19.6,-2.4 C 19.4,-4.5 19.6,-6.8 20.2,-8.6 Z',
+            fill: `url(#bear-m-${uid})`
         }));
-        // Мощный чёрный нос на кончике морды
         bearBody.appendChild(el('path', {
-            d: 'M 25,-5.2 C 26.5,-5 27,-3.8 26.2,-2.8 C 25.4,-2.2 24.5,-2.8 24.5,-3.8 Z',
-            fill: '#0f0804'
+            d: 'M 20.2,-2.3 L 24.8,-2.2 C 24.2,-1.3 22.2,-1.1 20.2,-1.6 Z',
+            fill: '#240f05'
         }));
-        // Суровый медвежий глаз под надбровной дугой
-        bearBody.appendChild(el('circle', { cx: '19.8', cy: '-6.8', r: '0.95', fill: '#0a0502' }));
-        bearBody.appendChild(el('circle', { cx: '20.1', cy: '-7.1', r: '0.3', fill: '#d2b48c' }));
-        // Мохнатая щека (бакенбарды)
         bearBody.appendChild(el('path', {
-            d: 'M 15.5,-7.5 Q 17.5,-4.5 16.5,-1.5',
-            fill: 'none', stroke: '#241005', 'stroke-width': '0.8', 'stroke-linecap': 'round'
+            d: 'M 25.2,-5.3 C 26.7,-5.1 27.3,-3.9 26.5,-2.9 C 25.7,-2.2 24.7,-2.8 24.7,-3.9 Z',
+            fill: '#0a0402'
+        }));
+        bearBody.appendChild(el('ellipse', {
+            cx: '25.8', cy: '-4.4', rx: '0.55', ry: '0.3',
+            fill: '#7f8c8d', opacity: '0.7'
         }));
 
-        // 6. БЛИЖНИЕ МОЩНЫЕ ЛАПЫ (с широкими стопами, складками шерсти и длинными когтями)
-        const nearLegs = el('g', { class: 'legs-near' });
+        bearBody.appendChild(el('circle', { cx: '20.1', cy: '-6.8', r: '0.95', fill: '#080301' }));
+        bearBody.appendChild(el('circle', { cx: '20.4', cy: '-7.1', r: '0.32', fill: '#d2b48c', opacity: '0.85' }));
 
-        // Ближняя задняя лапа (массивное бедро + стопа)
-        nearLegs.appendChild(el('path', {
-            d: 'M -14,0 C -15,4.5 -13,8 -11.5,11.5 L -11.5,14 L -4.5,14 C -4.5,11.5 -5.5,10.5 -6.5,10 C -6,6 -6.5,3 -8,0 Z',
-            fill: `url(#bear-l-${uid})`, stroke: '#140802', 'stroke-width': '0.75', 'stroke-linejoin': 'round'
+        // 7. БЛИЖНИЕ МОЩНЫЕ ЛАПЫ С ПЛАВНЫМ ГРАДИЕНТОМ
+        const nearBackLeg = el('g', {});
+        nearBackLeg.appendChild(el('path', {
+            d: 'M -14.5,-0.5 C -15.5,4.2 -13.5,8.2 -12,11.5 L -12,14 L -4.8,14 C -4.8,11.6 -5.8,10.6 -6.8,10.1 C -6.3,6 -6.8,2.8 -8.2,-0.5 Z',
+            fill: `url(#bear-l-${uid})`, stroke: '#120601', 'stroke-width': '0.6', 'stroke-linejoin': 'round'
         }));
-        // Когти на задней лапе
-        nearLegs.appendChild(el('path', {
-            d: 'M -5,13.8 L -3.2,14.2 M -6.5,13.8 L -4.8,14.2',
+        nearBackLeg.appendChild(el('path', {
+            d: 'M -5.2,13.8 L -3.3,14.2 M -6.8,13.8 L -5.0,14.2',
             stroke: '#b8afa6', 'stroke-width': '0.75', 'stroke-linecap': 'round'
         }));
-
-        // Ближняя передняя лапа (мощное плечо + широкая косолапая ступня)
-        nearLegs.appendChild(el('path', {
-            d: 'M 5.5,0.5 C 5.5,5 6.5,8.5 8,11.5 L 8,14 L 15,14 C 15,11.5 14,10.5 13,10 C 12.8,6 12,3 11,0.5 Z',
-            fill: `url(#bear-l-${uid})`, stroke: '#140802', 'stroke-width': '0.75', 'stroke-linejoin': 'round'
+        nearBackLeg.appendChild(el('animateTransform', {
+            attributeName: 'transform', type: 'rotate',
+            values: '10 -11 1; -10 -11 1; 10 -11 1', dur: '1.3s', repeatCount: 'indefinite'
         }));
-        // Когти на передней лапе
-        nearLegs.appendChild(el('path', {
-            d: 'M 14.5,13.8 L 16.3,14.2 M 13,13.8 L 14.8,14.2',
+        bearBody.appendChild(nearBackLeg);
+
+        const nearFrontLeg = el('g', {});
+        nearFrontLeg.appendChild(el('path', {
+            d: 'M 5.5,0 C 5.5,4.8 6.5,8.5 8,11.5 L 8,14 L 15.2,14 C 15.2,11.6 14.2,10.6 13.2,10.1 C 13,6 12.2,2.8 11.2,0 Z',
+            fill: `url(#bear-l-${uid})`, stroke: '#120601', 'stroke-width': '0.6', 'stroke-linejoin': 'round'
+        }));
+        nearFrontLeg.appendChild(el('path', {
+            d: 'M 14.7,13.8 L 16.6,14.2 M 13.1,13.8 L 15.0,14.2',
             stroke: '#b8afa6', 'stroke-width': '0.75', 'stroke-linecap': 'round'
         }));
-
-        // Анимация тяжёлого шага в противофазе
-        nearLegs.appendChild(el('animateTransform', {
-            attributeName: 'transform',
-            type: 'rotate',
-            values: '5 0 4; -5 0 4; 5 0 4',
-            dur: '1.2s',
-            repeatCount: 'indefinite'
+        nearFrontLeg.appendChild(el('animateTransform', {
+            attributeName: 'transform', type: 'rotate',
+            values: '-10 9 1; 10 9 1; -10 9 1', dur: '1.3s', repeatCount: 'indefinite'
         }));
+        bearBody.appendChild(nearFrontLeg);
 
-        bearBody.appendChild(nearLegs);
         g.appendChild(bearBody);
-
         return g;
     }
 
@@ -4113,26 +4145,30 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             return node;
         };
 
-        // Градиент шерсти (гнедой окрас со светотенью)
+         // 1. НАСТОЯЩИЕ SVG-ГРАДИЕНТЫ ГНЕДОЙ ШЕРСТИ (через createElementNS, чтобы переходы реально работали)
         const defs = el('defs', {});
-        const grad = el('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
-        grad.innerHTML = `
-            <stop offset="0%" stop-color="#c87533"/>
-            <stop offset="55%" stop-color="#8d4918"/>
-            <stop offset="100%" stop-color="#4e2408"/>
-        `;
+
+        const grad = el('radialGradient', {
+            id: gradId,
+            cx: '45%', cy: '25%', r: '75%', fx: '40%', fy: '18%'
+        });
+        [
+            { offset: '0%',   color: '#d9843b' }, // Тёплый блик на крупе, спине и шее
+            { offset: '38%',  color: '#9e511c' }, // Насыщенный гнедой окрас
+            { offset: '75%',  color: '#5c2a0a' }, // Глубокий тёмно-каштановый бок
+            { offset: '100%', color: '#2b1103' }  // Тень по нижнему краю груди и живота
+        ].forEach(s => grad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
         defs.appendChild(grad);
+
         g.appendChild(defs);
 
-        // 1. ТЕНЬ НА ЗЕМЛЕ (изометрическая, мягкая)
-        const shadow = el('ellipse', {
-            cx: '0', cy: '17', rx: '20', ry: '5.5',
-            fill: 'rgba(0, 0, 0, 0.35)'
-        });
-        shadow.style.filter = 'blur(1px)';
-        g.appendChild(shadow);
+        // 2. ТЕНЬ НА ЗЕМЛЕ (без затратного blur для плавности на мобильных)
+        g.appendChild(el('ellipse', {
+            cx: '0', cy: '17.5', rx: '20', ry: '4.5',
+            fill: 'rgba(0, 0, 0, 0.34)'
+        }));
 
-        // Внутренний контейнер для легкого подпрыгивания корпуса при беге
+        // Внутренний контейнер для лёгкого подпрыгивания корпуса при беге
         const horseBodyGroup = el('g', {});
         horseBodyGroup.appendChild(el('animateTransform', {
             attributeName: 'transform',
@@ -4142,19 +4178,16 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             repeatCount: 'indefinite'
         }));
 
-        // 2. ДАЛЬНИЕ НОГИ (левая пара — в тени, с суставами и копытами)
+        // 3. ДАЛЬНИЕ НОГИ (левая пара — в тени, с суставами и копытами)
         const farLegs = el('g', { class: 'legs-far' });
-        // Дальняя задняя нога (отведена назад)
         farLegs.appendChild(el('path', {
             d: 'M -11,3 L -15,9 L -18,16 L -16,16.5 L -12.5,9.5 L -8.5,4 Z',
-            fill: '#462008'
+            fill: '#3d1b06'
         }));
-        // Дальняя передняя нога (вынесена вперед)
         farLegs.appendChild(el('path', {
             d: 'M 9,3 L 14,9 L 17,15.5 L 15,16 L 11.5,9.5 L 7,4 Z',
-            fill: '#462008'
+            fill: '#3d1b06'
         }));
-        // Анимация маха дальних ног
         farLegs.appendChild(el('animateTransform', {
             attributeName: 'transform',
             type: 'rotate',
@@ -4164,10 +4197,10 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         }));
         horseBodyGroup.appendChild(farLegs);
 
-        // 3. РАЗВЕВАЮЩИЙСЯ ХВОСТ (пышный, с плавным колыханием)
+        // 4. РАЗВЕВАЮЩИЙСЯ ХВОСТ (пышный, с плавным колыханием)
         const tail = el('path', {
             d: 'M -15,-5 C -23,-7 -28,-1 -27,9 C -24,6 -22,3 -20,7 C -18,2 -16,-1 -14,-2 Z',
-            fill: '#1e1108'
+            fill: '#1a0e06'
         });
         tail.appendChild(el('animateTransform', {
             attributeName: 'transform',
@@ -4178,8 +4211,7 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         }));
         horseBodyGroup.appendChild(tail);
 
-        // 4. АНАТОМИЧЕСКИЙ КОРПУС, ШЕЯ И ГОЛОВА (единый плавный контур)
-        // Прорисованы: круп -> прогиб спины -> холка -> изгиб шеи -> затылок -> морда -> грудь -> живот
+        // 5. АНАТОМИЧЕСКИЙ КОРПУС, ШЕЯ И ГОЛОВА
         const silhouette = el('path', {
             d: `
                 M -15,-4
@@ -4196,35 +4228,40 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
                 C -15,3 -16,0 -15,-4 Z
             `,
             fill: `url(#${gradId})`,
-            stroke: '#2c1508',
-            'stroke-width': '0.7',
+            stroke: '#261105',
+            'stroke-width': '0.65',
             'stroke-linejoin': 'round'
         });
         horseBodyGroup.appendChild(silhouette);
 
-        // 5. ДЕТАЛИ ГОЛОВЫ И ГРИВЫ
-        // Пышная грива вдоль гребня шеи
+        // 6. МЯГКИЕ ЦВЕТОВЫЕ ПЕРЕХОДЫ ОБЪЁМА (световой блик на крупе/шее и тень за лопаткой)
+        horseBodyGroup.appendChild(el('path', {
+            d: 'M -14,-5.5 C -13,-8.5 -8,-9.2 -3,-7.8 C 1,-6.6 5,-8 8,-10.2 C 11,-12.5 14,-16.5 16.5,-19.5 C 14,-15 11,-11 7.5,-8.5 C 4,-6.2 -1,-5.5 -6,-6.5 C -10,-7.2 -12.5,-6.5 -14,-5.5 Z',
+            fill: '#e69850', opacity: '0.42'
+        }));
+        horseBodyGroup.appendChild(el('path', {
+            d: 'M 6.5,-6 C 8,-2.5 7.5,1.5 5.5,4.8 C 4,2 4.5,-2 6.5,-6 Z',
+            fill: '#361605', opacity: '0.45'
+        }));
+
+        // 7. ДЕТАЛИ ГОЛОВЫ И ГРИВЫ
         horseBodyGroup.appendChild(el('path', {
             d: 'M 7,-11 C 10,-16 14,-21 19,-22.5 C 17,-18 14,-13 11,-9 C 9.5,-9.5 8,-10 7,-11 Z',
             fill: '#1e1108'
         }));
-        // Челка
         horseBodyGroup.appendChild(el('path', {
             d: 'M 20,-22.5 Q 23,-22 24.5,-19.5 Q 22,-20.5 20,-21 Z',
             fill: '#1e1108'
         }));
-        // Второе ушко (чуть позади)
         horseBodyGroup.appendChild(el('polygon', {
             points: '19.5,-22.5 20,-25.5 21.5,-22.5',
             fill: '#5c2e0b'
         }));
-        // Белая проточина (звездочка) на лбу
         horseBodyGroup.appendChild(el('ellipse', {
             cx: '24.5', cy: '-18.2', rx: '1.6', ry: '0.6',
             transform: 'rotate(32 24.5 -18.2)',
             fill: '#fff5e6', opacity: '0.85'
         }));
-        // Выразительный глаз и ноздря
         horseBodyGroup.appendChild(el('circle', {
             cx: '22.8', cy: '-19.2', r: '0.85',
             fill: '#111'
@@ -4238,32 +4275,27 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             fill: '#2c1508'
         }));
 
-        // 6. БЛИЖНИЕ НОГИ (правая пара — освещенные, с мышцами бедра/плеча и копытами)
+        // 8. БЛИЖНИЕ НОГИ (освещённые, с мышцами бедра/плеча и копытами)
         const nearLegs = el('g', { class: 'legs-near' });
 
-        // Ближняя задняя нога (с выраженным бедром и скакательным суставом)
         nearLegs.appendChild(el('path', {
             d: 'M -13,1 C -14,5 -11,8 -9,11 L -6,17 L -3.8,17 L -6.5,10 C -6,6 -7,3 -9,1 Z',
             fill: `url(#${gradId})`, stroke: '#2c1508', 'stroke-width': '0.65'
         }));
-        // Заднее копыто
         nearLegs.appendChild(el('polygon', {
             points: '-6,17 -3.8,17 -3.3,18.5 -6.2,18.5',
             fill: '#1a1a1a'
         }));
 
-        // Ближняя передняя нога (вытянута вперед в галопе/рыси)
         nearLegs.appendChild(el('path', {
             d: 'M 8,2 C 9,6 11,9 13,11 L 16.5,16.5 L 18.5,16 L 15,10 C 14,6 12,3 11,1 Z',
             fill: `url(#${gradId})`, stroke: '#2c1508', 'stroke-width': '0.65'
         }));
-        // Переднее копыто
         nearLegs.appendChild(el('polygon', {
             points: '16.5,16.5 18.5,16 19.2,17.4 16.8,17.8',
             fill: '#1a1a1a'
         }));
 
-        // Анимация маха ближних ног (в противофазе с дальними)
         nearLegs.appendChild(el('animateTransform', {
             attributeName: 'transform',
             type: 'rotate',
@@ -4271,8 +4303,9 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             dur: '0.7s',
             repeatCount: 'indefinite'
         }));
-
         horseBodyGroup.appendChild(nearLegs);
+
+        // Присоединяем собранную лошадь к главному контейнеру g
         g.appendChild(horseBodyGroup);
 
         return g;
@@ -4471,140 +4504,186 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
             return node;
         };
 
-        // Градиенты оперения степного орла
+        // 1. НАСТОЯЩИЕ SVG-ГРАДИЕНТЫ ОПЕРЕНИЯ СТЕПНОГО ОРЛА (через createElementNS)
         const defs = el('defs', {});
-        const wingGrad = el('linearGradient', { id: `se-w-${uid}`, x1: '0%', y1: '100%', x2: '80%', y2: '0%' });
-        wingGrad.innerHTML = '<stop offset="0%" stop-color="#3b200d"/><stop offset="55%" stop-color="#6e3f1e"/><stop offset="100%" stop-color="#9c6236"/>';
-        defs.appendChild(wingGrad);
 
-        const bodyGrad = el('linearGradient', { id: `se-b-${uid}`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
-        bodyGrad.innerHTML = '<stop offset="0%" stop-color="#5e361a"/><stop offset="65%" stop-color="#3b200d"/><stop offset="100%" stop-color="#241105"/>';
+        // Ближнее крыло: тёплый золотисто-бронзовый верх -> глубокий тёмно-бурый край маховых перьев
+        const nearWingGrad = el('linearGradient', { id: `se-nw-${uid}`, x1: '20%', y1: '0%', x2: '65%', y2: '100%' });
+        [
+            { offset: '0%',   color: '#9c6234' },
+            { offset: '42%',  color: '#633718' },
+            { offset: '82%',  color: '#331908' },
+            { offset: '100%', color: '#1c0c03' }
+        ].forEach(s => nearWingGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+        defs.appendChild(nearWingGrad);
+
+        // Дальнее крыло (в перспективе и лёгкой тени)
+        const farWingGrad = el('linearGradient', { id: `se-fw-${uid}`, x1: '30%', y1: '100%', x2: '50%', y2: '0%' });
+        [
+            { offset: '0%',   color: '#4a2710' },
+            { offset: '55%',  color: '#6e3f1d' },
+            { offset: '100%', color: '#291306' }
+        ].forEach(s => farWingGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+        defs.appendChild(farWingGrad);
+
+        // Объёмный корпус: каштановая спина -> тёмно-шоколадное брюхо
+        const bodyGrad = el('radialGradient', { id: `se-b-${uid}`, cx: '48%', cy: '28%', r: '70%' });
+        [
+            { offset: '0%',   color: '#7a4520' },
+            { offset: '50%',  color: '#47230c' },
+            { offset: '100%', color: '#210e03' }
+        ].forEach(s => bodyGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
         defs.appendChild(bodyGrad);
+
         g.appendChild(defs);
 
-        // 1. Тень на земле (повторяет размах крыльев)
-        const shadow = el('ellipse', { cx: '0', cy: '24', rx: '22', ry: '4.5', fill: 'rgba(0, 0, 0, 0.25)' });
-        shadow.style.filter = 'blur(1.5px)';
-        g.appendChild(shadow);
+        // 2. ТЕНЬ НА ЗЕМЛЕ (без затратного blur для плавности на мобильных)
+        g.appendChild(el('ellipse', {
+            cx: '-2', cy: '24', rx: '20', ry: '4.2',
+            fill: 'rgba(0, 0, 0, 0.24)'
+        }));
 
+        // Главный контейнер птицы с плавным парением в восходящем потоке
         const bird = el('g', {});
+        bird.appendChild(el('animateTransform', {
+            attributeName: 'transform',
+            type: 'translate',
+            values: '0,0; 0,-1.4; 0,0; 0,0.9; 0,0',
+            dur: '3.2s',
+            repeatCount: 'indefinite'
+        }));
 
-        // 2. ДАЛЬНЕЕ КРЫЛО (уходит в перспективу: вверх-назад под изометрическим углом ~26.5°)
+        // 3. ДАЛЬНЕЕ (ЛЕВОЕ) КРЫЛО — строго по единой изометрической оси размаха вверх-назад
         const farWing = el('g', {});
         farWing.appendChild(el('path', {
-            d: `M 4,-2.5 
-                C 0,-7 -7,-11 -16,-12.5 
-                L -14,-10 L -18,-10 L -15,-7.8 L -18.5,-7.2 L -14.5,-5.5 
-                C -9,-4 -2,-2.5 3,-1.5 Z`,
-            fill: '#3d210e',
-            stroke: '#1c0e04',
+            d: `
+                M 4.5,-2.5
+                C 1.5,-9.5 -3.5,-16.5 -9.5,-20.5
+                C -11,-19.8 -10.8,-18.2 -9.8,-17.2
+                C -11.5,-17.5 -12.5,-16.2 -11.2,-14.8
+                C -12.8,-15 -13.5,-13.6 -12,-12.2
+                C -13.2,-12.2 -13.6,-10.8 -11.8,-9.6
+                C -7.5,-6.5 -2.5,-3.8 2.2,-1.8 Z
+            `,
+            fill: `url(#se-fw-${uid})`,
+            stroke: '#1a0c03',
             'stroke-width': '0.5',
             'stroke-linejoin': 'round'
         }));
+        // Плавный парящий ход дальнего крыла от плечевого сустава (4, -2)
         farWing.appendChild(el('animateTransform', {
             attributeName: 'transform',
             type: 'rotate',
-            values: '0 4 -2; -5 4 -2; 4 4 -2; 0 4 -2',
-            dur: '2.4s',
+            values: '0 4 -2; -7 4 -2; 5 4 -2; 0 4 -2',
+            dur: '3.2s',
             repeatCount: 'indefinite'
         }));
         bird.appendChild(farWing);
 
-        // 3. ШИРОКИЙ ВЕЕРООБРАЗНЫЙ ХВОСТ (плавно продолжает спину)
+        // 4. ШИРОКИЙ ОКРУГЛЫЙ ВЕЕРООБРАЗНЫЙ ХВОСТ (плавно продолжает линию корпуса)
         bird.appendChild(el('path', {
-            d: 'M -8,1 L -21,2.5 L -20,5.2 L -21.5,7.2 L -19,9.2 L -19.5,11.2 L -7,5.5 Z',
-            fill: '#361d0b',
-            stroke: '#1c0e04',
+            d: `
+                M -7.5,0.5
+                C -13,0.8 -18.5,2.2 -22.5,4.2
+                C -23.2,5.5 -22.5,7.2 -21.2,8.5
+                C -19.8,9.8 -18,10.6 -16.5,10.5
+                C -13,8.5 -9.5,6.2 -6.5,3.8 Z
+            `,
+            fill: '#331908',
+            stroke: '#1a0c03',
             'stroke-width': '0.5',
             'stroke-linejoin': 'round'
         }));
-        // Тонкая светло-охристая кайма по краю хвоста
+        // Светло-охристая кайма по краю хвоста (отличительный признак степного орла)
         bird.appendChild(el('path', {
-            d: 'M -21,2.5 L -20,5.2 L -21.5,7.2 L -19,9.2 L -19.5,11.2',
+            d: 'M -22.2,4.4 C -22.8,5.7 -22.1,7.3 -20.8,8.5 C -19.5,9.7 -17.8,10.4 -16.5,10.3',
             fill: 'none',
-            stroke: '#a87449',
-            'stroke-width': '0.65',
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round'
-        }));
-
-        // 4. ПОДЖАТЫЕ В ПОЛЁТЕ ЛАПЫ С КОГТЯМИ (как на референсе)
-        bird.appendChild(el('path', {
-            d: 'M -5,4.5 L -8.5,7.5 L -10.5,7.2 M -8.5,7.5 L -9.8,8.8',
-            fill: 'none',
-            stroke: '#d4a017',
-            'stroke-width': '0.8',
+            stroke: '#b57e4c',
+            'stroke-width': '0.7',
             'stroke-linecap': 'round'
         }));
 
-        // 5. ЕДИНЫЙ ОБТЕКАЕМЫЙ КОРПУС И ШЕЯ (без ступенек и переломов)
+        // 5. ПОДЖАТЫЕ В ПОЛЁТЕ ЛАПЫ С КОГТЯМИ
         bird.appendChild(el('path', {
-            d: `M -9,1 
-                C -6,-3.5 1,-5 8,-4.2 
-                C 11,-3.8 13,-3 14.5,-2 
-                C 13.5,0.5 10.5,2.5 6.5,4.2 
-                C 1,6 -4,5.5 -9,1 Z`,
+            d: 'M -5.5,3.6 L -9.2,6.2 L -11.2,6.0 M -9.2,6.2 L -10.5,7.4',
+            fill: 'none',
+            stroke: '#d4a017',
+            'stroke-width': '0.75',
+            'stroke-linecap': 'round'
+        }));
+
+        // 6. ОБТЕКАЕМЫЙ МУСКУЛИСТЫЙ КОРПУС И ШЕЯ
+        bird.appendChild(el('path', {
+            d: `
+                M -8.5,1.2
+                C -5.5,-2.8 0.5,-4.6 7.5,-4.0
+                C 10.5,-3.7 12.8,-2.8 14.2,-1.8
+                C 13.0,0.8 9.8,2.8 5.5,4.2
+                C 0.5,5.6 -4.5,5.0 -8.5,1.2 Z
+            `,
             fill: `url(#se-b-${uid})`,
-            stroke: '#1c0e04',
+            stroke: '#1a0c03',
             'stroke-width': '0.55',
             'stroke-linejoin': 'round'
         }));
 
-        // 6. ГОЛОВА СТЕПНОГО ОРЛА (гармоничная посадка, рыжеватый затылок и хищный клюв)
-        // Светло-рыжий затылок (отличительный признак степного орла)
+        // 7. ГОЛОВА СТЕПНОГО ОРЛА (рыжеватый затылок, суровый взгляд, хищный клюв)
         bird.appendChild(el('path', {
-            d: 'M 7.5,-4.2 C 9.5,-5.2 12,-5.0 13.5,-3.6 C 12,-2.8 9.5,-2.8 7.5,-4.2 Z',
-            fill: '#b5763c',
-            opacity: '0.9'
+            d: 'M 7.2,-4.0 C 9.4,-5.0 11.8,-4.8 13.4,-3.4 C 11.8,-2.6 9.4,-2.6 7.2,-4.0 Z',
+            fill: '#ba7a3e',
+            opacity: '0.92'
         }));
-        // Жёлтая восковица
         bird.appendChild(el('polygon', {
-            points: '13.6,-3.7 15.0,-3.4 14.6,-1.7 13.3,-1.9',
+            points: '13.5,-3.5 14.9,-3.2 14.5,-1.6 13.2,-1.8',
             fill: '#f1c40f'
         }));
-        // Хищный загнутый клюв
         bird.appendChild(el('path', {
-            d: 'M 14.8,-3.5 C 17.2,-3.3 18.6,-1.8 18.0,0.1 C 17.0,-1.1 15.8,-1.5 14.5,-1.6 Z',
+            d: 'M 14.7,-3.3 C 17.0,-3.1 18.4,-1.6 17.8,0.2 C 16.8,-0.9 15.6,-1.4 14.4,-1.5 Z',
             fill: '#2c3e50',
             stroke: '#111',
             'stroke-width': '0.35',
             'stroke-linejoin': 'round'
         }));
-        // Глаз с надбровной дугой (суровый взгляд орла)
-        bird.appendChild(el('circle', { cx: '12.3', cy: '-3.0', r: '0.6', fill: '#111' }));
-        bird.appendChild(el('circle', { cx: '12.5', cy: '-3.2', r: '0.18', fill: '#fff' }));
+        bird.appendChild(el('circle', { cx: '12.1', cy: '-2.8', r: '0.6', fill: '#111' }));
+        bird.appendChild(el('circle', { cx: '12.3', cy: '-3.0', r: '0.18', fill: '#fff' }));
         bird.appendChild(el('line', {
-            x1: '11.4', y1: '-3.6', x2: '13.2', y2: '-3.3',
-            stroke: '#1c0e04', 'stroke-width': '0.45', 'stroke-linecap': 'round'
+            x1: '11.2', y1: '-3.4', x2: '13.1', y2: '-3.1',
+            stroke: '#1a0c03', 'stroke-width': '0.45', 'stroke-linecap': 'round'
         }));
 
-        // 7. БЛИЖНЕЕ КРЫЛО (вынесено вперёд на зрителя: вниз-вправо вдоль изометрической оси ~26.5°)
+        // 8. БЛИЖНЕЕ (ПРАВОЕ) КРЫЛО — строго на одной прямой перспективы с дальним крылом!
         const nearWing = el('g', {});
         nearWing.appendChild(el('path', {
-            d: `M 4,-1 
-                C 8,3 12,8 15,14.5 
-                L 12,12.5 L 13,16.5 L 9.8,13.5 L 10,17.2 L 7.2,13.5 
-                C 4,9 1,4 -1,0.5 
-                C -1.5,-1 2,-2 4,-1 Z`,
-            fill: `url(#se-w-${uid})`,
-            stroke: '#1c0e04',
+            d: `
+                M 5.0,-1.2
+                C 6.5,4.5 5.8,11.5 3.5,18.2
+                C 2.2,18.6 1.5,17.4 2.0,15.8
+                C 0.6,17.2 -0.5,16.4 0.3,14.6
+                C -1.2,15.8 -2.3,14.8 -1.3,13.0
+                C -2.6,13.8 -3.5,12.6 -2.2,10.8
+                C -1.5,6.2 0.2,1.8 2.2,-1.2
+                C 3.2,-2.0 4.4,-1.8 5.0,-1.2 Z
+            `,
+            fill: `url(#se-nw-${uid})`,
+            stroke: '#1a0c03',
             'stroke-width': '0.55',
             'stroke-linejoin': 'round'
         }));
-        // Линия перьев вдоль изометрического крыла
+        // Световая дуга кроющих перьев вдоль плеча и предплечья
         nearWing.appendChild(el('path', {
-            d: 'M 3,-0.5 C 6,3 9,7.5 11,11.5',
+            d: 'M 4.2,-0.8 C 5.2,3.8 4.6,9.2 3.0,14.2',
             fill: 'none',
-            stroke: '#a87449',
-            'stroke-width': '0.6',
+            stroke: '#b57b48',
+            'stroke-width': '0.7',
             'stroke-linecap': 'round',
-            opacity: '0.75'
+            opacity: '0.8'
         }));
+        // Синхронный плавный ход ближнего крыла от плечевого сустава (4, -1)
         nearWing.appendChild(el('animateTransform', {
             attributeName: 'transform',
             type: 'rotate',
-            values: '0 3 -1; 6 3 -1; -5 3 -1; 0 3 -1',
-            dur: '2.4s',
+            values: '0 4 -1; 8 4 -1; -6 4 -1; 0 4 -1',
+            dur: '3.2s',
             repeatCount: 'indefinite'
         }));
         bird.appendChild(nearWing);
@@ -4759,7 +4838,7 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         g.appendChild(defs);
 
         // Общий масштаб (сохранён как в вашем коде)
-        const inner = el('g', { transform: 'scale(1.6)' });
+        const inner = el('g', { transform: 'scale(1.0)' });
 
         // 1. ТЕНЬ НА ЗЕМЛЕ (оторвана вниз, создаёт эффект высоты полёта)
         const shadow = el('ellipse', {
@@ -5049,9 +5128,8 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         if (!startPos) return;
 
         let animalContent;
-        let isFlying = false;
 
-        switch(animalType) {
+        switch (animalType) {
             case 'bear': animalContent = createBear(); break;
             case 'horse': animalContent = createHorse(); break;
             case 'roedeer': animalContent = createRoeDeer(); break;
@@ -5070,7 +5148,8 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         let speed = 10; 
         if (animalType === 'bear' || animalType === 'horse') speed = 14; 
         
-        animalContent.setAttribute('class', 'animal-walk animal-shadow');
+        // Убрали тяжёлый filter: drop-shadow (animal-shadow) для плавности на мобильных GPU
+        animalContent.setAttribute('class', 'animal-walk');
         
         wrapper.appendChild(animalContent);
         wrapper.style.opacity = '0';
@@ -5084,6 +5163,8 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         });
 
         let lastTime = performance.now();
+        let lastRender = 0;
+        const FRAME_TIME = 1000 / 30; // Жёсткий лимит 30 FPS
         let isAlive = true;
 
         function pickNewTarget() {
@@ -5099,8 +5180,19 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
 
         function moveLoop(time) {
             if (!isAlive) return;
-            
-            const dt = (time - lastTime) / 1000; 
+            requestAnimationFrame(moveLoop);
+
+            // Если открыта карточка района, выключены эффекты или скрыта вкладка — не тратим CPU и не копим dt
+            if (document.hidden || window.isPaused || (typeof effectsEnabled !== 'undefined' && !effectsEnabled)) {
+                lastTime = time;
+                return;
+            }
+
+            // Ограничение до 30 кадров в секунду
+            if (time - lastRender < FRAME_TIME) return;
+            lastRender = time;
+
+            const dt = Math.min((time - lastTime) / 1000, 0.1); // Защита от скачков при лаге
             lastTime = time;
 
             const dx = targetX - currentX;
@@ -5121,10 +5213,11 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
                     if (dx < 0 && flip === 1) flip = -1;
                 }
 
-                wrapper.setAttribute('transform', `translate(${currentX}, ${currentY}) scale(${scale * flip}, ${scale})`);
+                wrapper.setAttribute(
+                    'transform',
+                    `translate(${currentX.toFixed(1)}, ${currentY.toFixed(1)}) scale(${(scale * flip).toFixed(2)}, ${scale.toFixed(2)})`
+                );
             }
-
-            requestAnimationFrame(moveLoop);
         }
 
         requestAnimationFrame(moveLoop);
@@ -5139,9 +5232,16 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
         }, CONFIG.animalVisibleDurationMs);
     }
 
-    // Запускаем таймер появления
-    setInterval(spawnRandomAnimal, CONFIG.animalSpawnIntervalMs);
-    setTimeout(spawnRandomAnimal, 3000);
+    // Запускаем таймер появления (только когда эффекты включены и карта не на паузе)
+    setInterval(() => {
+        if (window.isPaused || (typeof effectsEnabled !== 'undefined' && !effectsEnabled)) return;
+        spawnRandomAnimal();
+    }, CONFIG.animalSpawnIntervalMs);
+
+    setTimeout(() => {
+        if (window.isPaused || (typeof effectsEnabled !== 'undefined' && !effectsEnabled)) return;
+        spawnRandomAnimal();
+    }, 3000);
 
 /* ================================================================
        19. КРУИЗНЫЙ ЛАЙНЕР (На рейде в одной точке с лёгким дрейфом)
@@ -5150,7 +5250,7 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
     // 👇 НАСТРОЙКИ ПОЛОЖЕНИЯ ЛАЙНЕРА (МЕНЯЙТЕ КООРДИНАТЫ ЗДЕСЬ) 👇
     const SHIP_X = 175;        // Координата X (поставьте точно на воду)
     const SHIP_Y = 205;        // Координата Y
-    const SHIP_SCALE = 0.9;   // Размер лайнера
+    const SHIP_SCALE = 0.8;   // Размер лайнера
     const SHIP_DIR = 1;        // Направление носа: 1 = вправо, -1 = влево
     // 👆 ------------------------------------------------------ 👆
 
@@ -5652,11 +5752,11 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
 
     // 2. Юрты в Зилаирском районе (юг)
     const yurt1 = createYurt();
-    yurt1.setAttribute('transform', 'translate(295, 425) scale(0.4)');
+    yurt1.setAttribute('transform', 'translate(295, 445) scale(0.4)');
     staticLayer.appendChild(yurt1);
 
     const yurt2 = createYurt();
-    yurt2.setAttribute('transform', 'translate(315, 445) scale(0.3)');
+    yurt2.setAttribute('transform', 'translate(315, 465) scale(0.3)');
     staticLayer.appendChild(yurt2);
 
          // --- 🏭 НЕФТЕПЕРЕРАБАТЫВАЮЩИЙ ЗАВОД (Компактный: 1 РВС, 1 здание, 1 колонна, 1 факел) ---
@@ -6125,41 +6225,20 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
   
 
 // ==========================================
-    // АВТОМАТИЧЕСКОЕ ПЕРЕКЛЮЧЕНИЕ ТЕМЫ ПО ВРЕМЕНИ
+    // ОДНОКРАТНАЯ ПРОВЕРКА ТЕМЫ ПО ВРЕМЕНИ ПРИ ЗАПУСКЕ
     // ==========================================
-    let userManuallyChangedTheme = false; // Флаг, чтобы не мешать пользователю, если он нажмет кнопку сам
-
-    function applyTimeBasedTheme() {
-        // Если пользователь сам нажал на кнопку темы, авторежим отключается
-        if (userManuallyChangedTheme) return;
-
+    (function initInitialTheme() {
         const currentHour = new Date().getHours();
-        
-        // Если время от 19:00 до 07:59 — включаем ночь
-        if (currentHour >= 19 || currentHour < 8) {
-            if (!document.body.classList.contains('dark-mode')) {
-                document.body.classList.add('dark-mode');
-                // Если у вас есть кнопка переключения темы, можно менять на ней иконку
-                // const themeBtn = document.getElementById('theme-toggle');
-                // if (themeBtn) themeBtn.textContent = '☀️'; 
-            }
-        } else {
-            // Если время от 08:00 до 18:59 — включаем день
-            if (document.body.classList.contains('dark-mode')) {
-                document.body.classList.remove('dark-mode');
-                // const themeBtn = document.getElementById('theme-toggle');
-                // if (themeBtn) themeBtn.textContent = '🌙';
-            }
+        const isNight = currentHour >= 19 || currentHour < 8;
+
+        document.body.classList.toggle('dark-mode', isNight);
+
+        // Если на странице есть кнопка темы, сразу ставим ей актуальную иконку
+        const themeBtn = document.getElementById('theme-toggle');
+        if (themeBtn) {
+            themeBtn.textContent = isNight ? '☀️' : '🌙';
         }
-    }
-
-
-
-    // 1. Применяем тему сразу при загрузке страницы
-    applyTimeBasedTheme();
-
-    // 2. Проверяем время каждую минуту (на случай, если вкладка открыта очень долго)
-    setInterval(applyTimeBasedTheme, 60000);
+    })();
 
 // =========================================================================
     // УНИВЕРСАЛЬНЫЙ ГЕНЕРАТОР ВОДОХРАНИЛИЩ (Павловское + Нугушское с настройкой размера)
@@ -6468,9 +6547,9 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.45, spee
 // ==========================================
 
 // 👇 НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) 👇
-const WIND_X = 55;        // Координата X
+const WIND_X = 57;        // Координата X
 const WIND_Y = 220;       // Координата Y
-const WIND_SCALE = 0.3;  // Размер (чуть увеличен для читаемости деталей)
+const WIND_SCALE = 0.35;  // Размер (чуть увеличен для читаемости деталей)
 // 👆 ------------------------ 👆
 
 function createWindTurbine(x, y, scale) {
@@ -6483,12 +6562,7 @@ function createWindTurbine(x, y, scale) {
         return node;
     };
 
-    // 1. ПЛОЩАДКА И ТЕНЬ НА ЗЕМЛЕ (Изометрия 2:1)
-    // Длинная падающая тень от башни (вправо-вниз)
-    g.appendChild(el('polygon', {
-        points: '-2,0 32,14 35,12 2,-1',
-        fill: 'rgba(0, 0, 0, 0.25)'
-    }));
+    
     // Бетонный фундамент (восьмиугольник/диск с объемом)
     g.appendChild(el('ellipse', {
         cx: '0', cy: '1.5', rx: '9', ry: '4.5',
@@ -6880,8 +6954,8 @@ function createWindTurbine(x, y, scale) {
         return g;
     }
 
-    // 👇 НАСТРОЙКА РАЗМЕРА РУЛОНОВ СЕНА (Меняйте 0.85, чтобы сделать крупнее или мельче) 👇
-    const HAY_BALE_SCALE = 0.85;
+     // 👇 НАСТРОЙКА РАЗМЕРА РУЛОНОВ СЕНА 👇
+    const HAY_BALE_SCALE = 0.95;
 
     function drawIsometricHayBale(bx, by, scale) {
         const g = document.createElementNS(svgNS, 'g');
@@ -6893,58 +6967,122 @@ function createWindTurbine(x, y, scale) {
             return node;
         };
 
-        
+        const uid = Math.random().toString(36).slice(2, 7);
 
-        // 3. Основное объёмное тело рулона (боковая часть в тени слева-снизу и светлая сверху)
-        g.appendChild(el('path', {
-            d: 'M -5.8,-3.5 C -7.2,-1.2 -6.5,2.2 -3.8,3.2 L 3.2,3.8 C 0.8,2.5 0.5,-1.5 2.5,-4.5 L -3.5,-6.0 C -4.6,-5.4 -5.3,-4.5 -5.8,-3.5 Z',
-            fill: '#d4a017', stroke: '#9c730c', 'stroke-width': '0.35', 'stroke-linejoin': 'round'
-        }));
-        // Светлая верхняя часть боковины
-        g.appendChild(el('path', {
-            d: 'M -5.5,-3.8 L 2.2,-6.5 C 3.5,-6.2 4.6,-5.5 5.3,-4.5 L 1.8,-2.8 L -5.8,-2.2 Z',
-            fill: '#f6d365'
+        // 1. НАСТОЯЩИЕ SVG-ГРАДИЕНТЫ СУХОГО ПШЕНИЧНОГО СЕНА
+        const defs = el('defs', {});
+
+        // Цилиндрический градиент строго перпендикулярен оси рулона (светлый верх -> тёмный низ)
+        const sideGrad = el('linearGradient', { id: `hay-s-${uid}`, x1: '35%', y1: '0%', x2: '65%', y2: '100%' });
+        [
+            { offset: '0%',   color: '#f5dc9b' }, // Освещённый солнцем верх цилиндра
+            { offset: '48%',  color: '#d4ab53' }, // Тёплый золотисто-соломенный бок
+            { offset: '85%',  color: '#9c7426' }, // Тень на нижней дуге
+            { offset: '100%', color: '#6e4e14' }  // Глубокая тень у земли
+        ].forEach(s => sideGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+        defs.appendChild(sideGrad);
+
+        // Круглый торец рулона
+        const faceGrad = el('radialGradient', { id: `hay-f-${uid}`, cx: '38%', cy: '32%', r: '68%' });
+        [
+            { offset: '0%',   color: '#ebd08a' },
+            { offset: '65%',  color: '#c4983e' },
+            { offset: '100%', color: '#8a631b' }
+        ].forEach(s => faceGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+        defs.appendChild(faceGrad);
+
+        g.appendChild(defs);
+
+        // 2. КОНТАКТНАЯ ТЕНЬ НА ЗЕМЛЕ (вытянута строго вдоль оси рулона)
+        g.appendChild(el('ellipse', {
+            cx: '0', cy: '3.8', rx: '7.6', ry: '2.6',
+            transform: 'rotate(11)',
+            fill: 'rgba(35, 22, 5, 0.34)'
         }));
 
-        // Текстура продольных соломинок на боковой стенке
+        // Поворачиваем весь цилиндр в единую изометрическую систему координат (ось наклонена на 12°)
+        const bale = el('g', { transform: 'rotate(12)' });
+
+        // 3. ТОЧНЫЙ ИЗОМЕТРИЧЕСКИЙ ЦИЛИНДР БЕЗ СТУПЕНЕК И ПЕРЕЛОМОВ
+        // Задний торец: центр (-3.8, 0), rx=2.6, ry=4.0
+        // Передний торец: центр (+3.8, 0), rx=2.6, ry=4.0
+        // Верхняя касательная: (-3.8, -4.0) -> (3.8, -4.0)
+        // Нижняя касательная: (-3.8, +4.0) -> (3.8, +4.0)
+        bale.appendChild(el('path', {
+            d: 'M -3.8,-4.0 L 3.8,-4.0 L 3.8,4.0 L -3.8,4.0 A 2.6,4.0 0 0,1 -3.8,-4.0 Z',
+            fill: `url(#hay-s-${uid})`,
+            stroke: '#785516',
+            'stroke-width': '0.38',
+            'stroke-linejoin': 'round'
+        }));
+
+        // 4. ДВЕ ДУГИ ОБВЯЗКИ ШПАГАТОМ (строго параллельны торцевым эллипсам!)
+        bale.appendChild(el('path', {
+            d: 'M -1.4,-4.0 A 2.6,4.0 0 0,0 -1.4,4.0',
+            fill: 'none', stroke: '#6e4714', 'stroke-width': '0.42', 'stroke-linecap': 'round', opacity: '0.8'
+        }));
+        bale.appendChild(el('path', {
+            d: 'M 1.4,-4.0 A 2.6,4.0 0 0,0 1.4,4.0',
+            fill: 'none', stroke: '#6e4714', 'stroke-width': '0.42', 'stroke-linecap': 'round', opacity: '0.8'
+        }));
+
+        // 5. ТЕКСТУРА СОЛОМИНОК НА ЦИЛИНДРЕ (строго вдоль образующих линий цилиндра)
         const sideStraws = [
-            [-5.2, -3.2, 1.2, -5.6], [-5.8, -1.8, 0.6, -4.2], [-6.0, -0.4, 0.3, -2.8],
-            [-5.6, 0.9, 0.5, -1.3],  [-4.8, 2.1, 1.1, 0.2],   [-3.6, 2.9, 1.9, 1.6],
-            [-3.5, -4.6, 2.6, -6.2], [-4.5, -2.5, 1.5, -4.8], [-5.0, 0.2, 0.8, -2.0]
+            [-4.6, -2.5, 0.8, -2.5], [-2.2, -3.3, 2.4, -3.3],
+            [-5.4, -0.8, -0.5, -0.8], [-1.2, -1.5, 2.1, -1.5],
+            [-5.2, 1.1, 0.2, 1.1],   [-1.8, 0.4, 1.9, 0.4],
+            [-4.2, 2.7, 1.2, 2.7],   [-0.6, 3.2, 2.3, 3.2]
         ];
         sideStraws.forEach(([x1, y1, x2, y2], i) => {
-            g.appendChild(el('line', {
+            bale.appendChild(el('line', {
                 x1, y1, x2, y2,
-                stroke: i % 2 === 0 ? '#9c730c' : '#ffeaa7',
-                'stroke-width': '0.38',
+                stroke: i % 2 === 0 ? '#fae6ae' : '#8f681e',
+                'stroke-width': '0.36',
                 'stroke-linecap': 'round',
-                opacity: '0.85'
+                opacity: '0.88'
             }));
         });
 
-        // 4. Правый круглый торец рулона с плотной спиралью скрученного сена
-        const face = el('g', { transform: 'translate(3.6, -0.6) rotate(-12)' });
-        face.appendChild(el('ellipse', {
-            cx: '0', cy: '0', rx: '3.5', ry: '4.4',
-            fill: '#e6b83a', stroke: '#8c6508', 'stroke-width': '0.4'
+        // 6. ПЕРЕДНИЙ КРУГЛЫЙ ТОРЕЦ-СРЕЗ (строго соосный с задней дугой: cx=3.8, cy=0, rx=2.6, ry=4.0)
+        bale.appendChild(el('ellipse', {
+            cx: '3.8', cy: '0', rx: '2.6', ry: '4.0',
+            fill: `url(#hay-f-${uid})`,
+            stroke: '#785516',
+            'stroke-width': '0.4'
         }));
 
-        // Спиральные витки сена (от края к центру)
-        [3.0, 2.3, 1.6, 0.9].forEach((rVal, idx) => {
-            face.appendChild(el('ellipse', {
-                cx: '0', cy: '0',
-                rx: rVal,
-                ry: (rVal * 1.25).toFixed(2),
+        // Спиральные витки скрученной соломы на торце (в строгой перспективе эллипса)
+        [
+            { rx: 2.0, ry: 3.1, color: '#8f681e', dash: '1.8 0.8 0.9 0.7' },
+            { rx: 1.4, ry: 2.2, color: '#fae6ae', dash: '2.0 0.7 1.0 0.7' },
+            { rx: 0.8, ry: 1.25, color: '#8f681e', dash: '1.2 0.6' }
+        ].forEach(ring => {
+            bale.appendChild(el('ellipse', {
+                cx: '3.8', cy: '0',
+                rx: ring.rx,
+                ry: ring.ry,
                 fill: 'none',
-                stroke: idx % 2 === 0 ? '#9c730c' : '#fff0a6',
+                stroke: ring.color,
                 'stroke-width': '0.42',
-                'stroke-dasharray': idx % 2 === 0 ? '2.2 0.8' : '3.0 0.6'
+                'stroke-linecap': 'round',
+                'stroke-dasharray': ring.dash
             }));
         });
-        // Темная сердцевина скрутки
-        face.appendChild(el('circle', { cx: '0', cy: '0', r: '0.45', fill: '#7a5605' }));
-        g.appendChild(face);
 
+        // Сердцевина скрутки
+        bale.appendChild(el('ellipse', { cx: '3.8', cy: '0', rx: '0.32', ry: '0.5', fill: '#6e4e14' }));
+
+        // Пара мягких травинок у основания (лежат на земле вдоль тени, а не торчат как иголки)
+        bale.appendChild(el('line', {
+            x1: '-2.5', y1: '4.1', x2: '1.8', y2: '4.2',
+            stroke: '#e6c26e', 'stroke-width': '0.4', 'stroke-linecap': 'round'
+        }));
+        bale.appendChild(el('line', {
+            x1: '0.5', y1: '4.3', x2: '4.6', y2: '4.1',
+            stroke: '#9c7324', 'stroke-width': '0.38', 'stroke-linecap': 'round'
+        }));
+
+        g.appendChild(bale);
         return g;
     }
 
@@ -8144,7 +8282,7 @@ img.src = url;
         filter.appendChild(el('feTurbulence', {
             type: 'fractalNoise',
             baseFrequency: '0.0062', // Широкие плавные увалы и долины
-            numOctaves: '3',
+            numOctaves: '5',
             seed: '38',
             result: 'plainsNoise'
         }));
@@ -8157,7 +8295,7 @@ img.src = url;
         });
         lighting.appendChild(el('feDistantLight', {
             azimuth: '315',
-            elevation: '38'              // Боковой солнечный свет формирует мягкие тени на склонах
+            elevation: '28'              // Боковой солнечный свет формирует мягкие тени на склонах
         }));
         filter.appendChild(lighting);
         defs.appendChild(filter);
@@ -8240,14 +8378,14 @@ img.src = url;
                 name: 'Караидельский район',
                 x: 255,       // Координата X (свободная лесная поляна в Караидельском р-не)
                 y: 100,        // Координата Y
-                scale: 1.7   // Размер сценки (1.0 = базовый размер деревьев на карте)
+                scale: 2.7   // Размер сценки (1.0 = базовый размер деревьев на карте)
             },
             {
                 id: 'uchaly',
                 name: 'Учалинский район',
                 x: 390,       // Координата X (лесная зона Учалинского р-на)
                 y: 212,       // Координата Y
-                scale: 1.7   // Размер сценки
+                scale: 2.7   // Размер сценки
             }
         ]
     };
@@ -8287,92 +8425,240 @@ img.src = url;
             scene.style.transition = 'opacity 0.6s ease';
             scene.style.pointerEvents = 'none';
 
-            // 1. Тень под деревом
+            const treeUid = Math.random().toString(36).slice(2, 7);
+
+            // Градиенты коры и хвои (через createElementNS)
+            const tDefs = el('defs', {});
+            const barkGrad = el('linearGradient', { id: `bark-${treeUid}`, x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+            [
+                { offset: '0%',   color: '#795548' },
+                { offset: '55%',  color: '#5d4037' },
+                { offset: '100%', color: '#3e2723' }
+            ].forEach(s => barkGrad.appendChild(el('stop', { offset: s.offset, 'stop-color': s.color })));
+            tDefs.appendChild(barkGrad);
+            scene.appendChild(tDefs);
+
+            // 1. ТЕНЬ ПОД ДЕРЕВОМ
             const treeShadow = el('ellipse', {
-                cx: '1.2', cy: '0.6', rx: '2.8', ry: '1.2',
-                fill: 'rgba(25, 55, 35, 0.28)'
+                cx: '1.2', cy: '0.6', rx: '3.1', ry: '1.25',
+                fill: 'rgba(18, 42, 26, 0.32)'
             });
             treeShadow.style.transition = 'transform 0.6s ease, opacity 0.5s ease';
             scene.appendChild(treeShadow);
 
-            // 2. НИЖНЯЯ ЧАСТЬ СТВОЛА (Пенёк — остаётся на земле, когда дерево падает)
-            scene.appendChild(el('rect', {
-                x: '-0.45', y: '-1.3', width: '0.9', height: '1.5',
-                fill: '#5d4037'
+            // 2. НИЖНЯЯ ЧАСТЬ СТВОЛА (Пенёк с корнями — остаётся на земле)
+            scene.appendChild(el('path', {
+                d: 'M -0.45,-1.3 L 0.45,-1.3 L 0.52,-0.25 L 0.85,0.18 L -0.82,0.18 L -0.52,-0.25 Z',
+                fill: `url(#bark-${treeUid})`,
+                stroke: '#2c1b18',
+                'stroke-width': '0.14',
+                'stroke-linejoin': 'round'
+            }));
+            // Прожилки коры на пеньке
+            scene.appendChild(el('path', {
+                d: 'M -0.18,-1.15 L -0.22,-0.15 M 0.16,-1.15 L 0.2,-0.1',
+                stroke: '#3e2723', 'stroke-width': '0.12', 'stroke-linecap': 'round'
             }));
 
-            // 3. ВЕРХНЯЯ ЧАСТЬ ДЕРЕВА (Подрезается, наклоняется и валится вправо)
-            // Опорная точка поворота (0, -1.3) — ровно место удара топора!
+            // 3. ВЕРХНЯЯ ЧАСТЬ ДЕРЕВА (Подрезается и валится вправо от точки (0, -1.3))
             const fallingTree = el('g', { transform: 'rotate(0 0 -1.3)' });
             fallingTree.style.transition = 'transform 0.55s cubic-bezier(0.55, 0.05, 0.85, 0.35)';
 
-            // Верхний ствол
+            // Верхний ствол с объёмным градиентом
             fallingTree.appendChild(el('rect', {
-                x: '-0.45', y: '-2.4', width: '0.9', height: '1.2',
-                fill: '#5d4037'
+                x: '-0.45', y: '-2.6', width: '0.9', height: '1.35',
+                fill: `url(#bark-${treeUid})`,
+                stroke: '#2c1b18',
+                'stroke-width': '0.14'
             }));
-            // Два яруса хвои (точь-в-точь в стиле ваших сгенерированных сосен)
-            fallingTree.appendChild(el('polygon', {
-                points: '-2.6,-1.6 0,-5.4 2.6,-1.6',
-                fill: '#2d6a4f'
+
+            // Нижний ярус хвои (объёмный: освещённая левая часть + теневая правая)
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-5.3 L -2.9,-1.8 Q -1.5,-1.35 0,-1.55 Q 1.5,-1.35 2.9,-1.8 Z',
+                fill: '#245841', stroke: '#153829', 'stroke-width': '0.15', 'stroke-linejoin': 'round'
             }));
-            fallingTree.appendChild(el('polygon', {
-                points: '-2.0,-3.6 0,-7.4 2.0,-3.6',
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-5.3 L -2.9,-1.8 Q -1.4,-1.45 0.15,-1.65 L 0,-5.3 Z',
+                fill: '#2f7254'
+            }));
+
+            // Средний ярус хвои
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-6.7 L -2.3,-3.5 Q -1.1,-3.1 0,-3.3 Q 1.1,-3.1 2.3,-3.5 Z',
+                fill: '#2d6a4f', stroke: '#153829', 'stroke-width': '0.15', 'stroke-linejoin': 'round'
+            }));
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-6.7 L -2.3,-3.5 Q -1.0,-3.2 0.12,-3.35 L 0,-6.7 Z',
                 fill: '#40916c'
             }));
+
+            // Верхняя макушка хвои (со светлым солнечным бликом слева)
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-8.1 L -1.6,-5.1 Q -0.7,-4.8 0,-4.95 Q 0.7,-4.8 1.6,-5.1 Z',
+                fill: '#40916c', stroke: '#1b4332', 'stroke-width': '0.14', 'stroke-linejoin': 'round'
+            }));
+            fallingTree.appendChild(el('path', {
+                d: 'M 0,-8.1 L -1.6,-5.1 Q -0.6,-4.85 0.1,-5.0 L 0,-8.1 Z',
+                fill: '#52b788'
+            }));
+
             scene.appendChild(fallingTree);
 
-            // 4. СВЕЖАЯ ЗАРУБКА НА СТВОЛЕ (Появляется при первом ударе топора)
+            // 4. СВЕЖАЯ ЗАРУБКА НА СТВОЛЕ (Объёмный клиновидный вырез с тёплым оттенком древесины)
             const notch = el('polygon', {
-                points: '-0.5,-1.35 0.15,-1.15 -0.5,-0.95',
+                points: '-0.48,-1.38 0.18,-1.18 -0.48,-0.96',
                 fill: '#ffeaa7',
+                stroke: '#d4a017',
+                'stroke-width': '0.1',
+                'stroke-linejoin': 'round',
                 opacity: '0'
             });
             scene.appendChild(notch);
 
-            // 5. 2.5D-ДРОВОСЕК С ТОПОРОМ (Появляется слева от дерева через 20 секунд)
+            // 5. 2.5D-ДРОВОСЕК С ТОПОРОМ (Реалистичная стойка вполоборота и хват двумя руками)
             const jack = el('g', {
-                transform: 'translate(-4.6, 0.4)',
+                transform: 'translate(-4.8, 0.4)',
                 opacity: '0'
             });
             jack.style.transition = 'opacity 0.45s ease';
 
-            // Тень дровосека
+            // Контактная тень на земле
             jack.appendChild(el('ellipse', {
-                cx: '0.4', cy: '0.3', rx: '2.0', ry: '0.9',
-                fill: 'rgba(0, 0, 0, 0.28)'
+                cx: '0.5', cy: '0.25', rx: '2.3', ry: '0.85',
+                fill: 'rgba(0, 0, 0, 0.3)'
             }));
-            // Сапоги и штаны
-            jack.appendChild(el('rect', { x: '-0.9', y: '-1.6', width: '0.75', height: '1.7', rx: '0.2', fill: '#2c3e50' }));
-            jack.appendChild(el('rect', { x: '0.1',  y: '-1.6', width: '0.75', height: '1.7', rx: '0.2', fill: '#1e272e' }));
-            // Туловище (красная клетчатая рубашка лесоруба)
-            jack.appendChild(el('rect', {
-                x: '-1.15', y: '-3.9', width: '2.2', height: '2.4', rx: '0.6',
-                fill: '#d63031', stroke: '#7f1d1d', 'stroke-width': '0.2'
-            }));
-            // Голова, борода и шапка-ушанка
-            jack.appendChild(el('circle', { cx: '0', cy: '-4.7', r: '0.95', fill: '#fad390' }));
-            jack.appendChild(el('path', { d: 'M -0.6,-4.5 Q 0.2,-3.6 0.9,-4.4 L 0.5,-4.9 Z', fill: '#4e342e' })); // Борода
-            jack.appendChild(el('path', { d: 'M -1.0,-5.0 Q 0,-6.2 1.0,-5.0 L 1.1,-4.5 L -1.1,-4.5 Z', fill: '#636e72' })); // Шапка
 
-            // Руки и топор (анимируются при взмахе)
-            const axeArm = el('g', { transform: 'rotate(-35 0 -3.2)' });
+            // А. УСТОЙЧИВЫЕ НОГИ В ШИРОКОЙ СТОЙКЕ ЛЕСОРУБА (не двигаются при взмахе)
+            // Дальняя (левая) нога — вынесена чуть вперёд для упора
+            jack.appendChild(el('path', {
+                d: 'M 0.2,-1.9 L 1.0,-1.0 L 1.1,-0.1 L 0.4,-0.1 L 0.2,-0.9 L -0.3,-1.8 Z',
+                fill: '#1b2838', stroke: '#0f1722', 'stroke-width': '0.16', 'stroke-linejoin': 'round'
+            }));
+            // Ботинок дальней ноги
+            jack.appendChild(el('path', {
+                d: 'M 0.3,-0.3 L 1.4,-0.3 C 1.6,-0.3 1.65,0.05 1.4,0.1 L 0.3,0.1 Z',
+                fill: '#3e2723'
+            }));
+
+            // Ближняя (правая) опорная нога
+            jack.appendChild(el('path', {
+                d: 'M -0.8,-1.9 L -1.1,-1.0 L -1.0,-0.1 L -0.2,-0.1 L -0.3,-0.9 L -0.1,-1.8 Z',
+                fill: '#2c3e50', stroke: '#16202a', 'stroke-width': '0.16', 'stroke-linejoin': 'round'
+            }));
+            // Массивный рабочий ботинок ближней ноги
+            jack.appendChild(el('path', {
+                d: 'M -1.1,-0.3 L 0.1,-0.3 C 0.3,-0.3 0.35,0.08 0.1,0.12 L -1.1,0.12 Z',
+                fill: '#4e342e', stroke: '#261815', 'stroke-width': '0.14'
+            }));
+
+            // Б. ПОДВИЖНЫЙ ВЕРХНИЙ КОРПУС (слегка подаётся вперёд при ударе, если добавить ему поворот, но сохраняет совместимость с вашим axeArm)
+            const torsoGroup = el('g', {});
+
+            // Широкий мускулистый торс в красной клетчатой рубашке
+            torsoGroup.appendChild(el('path', {
+                d: 'M -1.15,-1.85 C -1.35,-2.6 -1.3,-3.5 -0.85,-3.95 C -0.4,-4.15 0.4,-4.15 0.85,-3.9 C 1.25,-3.5 1.2,-2.6 0.95,-1.85 Z',
+                fill: '#c0392b', stroke: '#641e16', 'stroke-width': '0.18', 'stroke-linejoin': 'round'
+            }));
+            // Клетчатый узор на рубашке (тёмные полосы фланели)
+            torsoGroup.appendChild(el('path', {
+                d: 'M -0.55,-3.95 L -0.55,-1.88 M 0.15,-3.98 L 0.15,-1.88 M -1.18,-3.1 L 1.05,-3.1 M -1.1,-2.45 L 0.98,-2.45',
+                stroke: '#78281f', 'stroke-width': '0.18', opacity: '0.65'
+            }));
+            // Кожаный ремень с пряжкой
+            torsoGroup.appendChild(el('rect', {
+                x: '-1.08', y: '-2.02', width: '2.02', height: '0.28', rx: '0.08',
+                fill: '#2c1e16'
+            }));
+            torsoGroup.appendChild(el('rect', {
+                x: '0.1', y: '-2.04', width: '0.32', height: '0.32', rx: '0.06',
+                fill: '#f1c40f'
+            }));
+
+            // В. ГОЛОВА В ПРОФИЛЬ/3/4, ГУСТАЯ БОРОДА И ШАПКА-УШАНКА
+            // Шея
+            torsoGroup.appendChild(el('rect', {
+                x: '-0.35', y: '-4.25', width: '0.65', height: '0.4', fill: '#e0ac69'
+            }));
+            // Лицо (смотрит вправо на дерево)
+            torsoGroup.appendChild(el('circle', {
+                cx: '0.05', cy: '-4.72', r: '0.88',
+                fill: '#f1c27d', stroke: '#8d5524', 'stroke-width': '0.14'
+            }));
+            // Нос и глаз, направленный на место удара
+            torsoGroup.appendChild(el('path', {
+                d: 'M 0.85,-4.78 L 1.12,-4.62 L 0.85,-4.48',
+                fill: '#e0ac69', stroke: '#8d5524', 'stroke-width': '0.12', 'stroke-linejoin': 'round'
+            }));
+            torsoGroup.appendChild(el('circle', { cx: '0.52', cy: '-4.82', r: '0.13', fill: '#1e272e' }));
+
+            // Пышная окладистая борода и усы
+            torsoGroup.appendChild(el('path', {
+                d: 'M -0.45,-4.65 C -0.45,-3.85 0.25,-3.55 0.85,-3.85 C 1.05,-4.05 1.0,-4.42 0.72,-4.48 C 0.45,-4.52 0.2,-4.45 -0.1,-4.65 Z',
+                fill: '#4e342e', stroke: '#2c1b18', 'stroke-width': '0.14', 'stroke-linejoin': 'round'
+            }));
+
+            // Шапка-ушанка с опущенными ушами и меховым отворотом
+            torsoGroup.appendChild(el('path', {
+                d: 'M -0.95,-4.95 C -0.95,-5.85 0.85,-5.85 0.85,-4.95 L 0.75,-4.65 L -0.85,-4.65 Z',
+                fill: '#57606f', stroke: '#2f3542', 'stroke-width': '0.15'
+            }));
+            // Меховой козырёк и ухо шапки
+            torsoGroup.appendChild(el('path', {
+                d: 'M -0.92,-5.05 C -0.3,-5.25 0.5,-5.22 0.95,-4.95 L 0.88,-4.68 C 0.4,-4.85 -0.2,-4.88 -0.45,-4.75 L -0.48,-4.15 L -0.98,-4.22 Z',
+                fill: '#a4b0be', stroke: '#2f3542', 'stroke-width': '0.14', 'stroke-linejoin': 'round'
+            }));
+
+            jack.appendChild(torsoGroup);
+
+            // Г. ОБЕ РУКИ И ТОПОР (Единый хват двумя руками за рукоять, ось вращения в плече)
+            const axeArm = el('g', { transform: 'rotate(-35 -0.1 -3.35)' });
             axeArm.style.transition = 'transform 0.16s ease-in-out';
-            // Рука
+
+            // 1. Дальняя рука (тянется от дальнего плеча к рукояти)
+            axeArm.appendChild(el('path', {
+                d: 'M 0.45,-3.55 L 1.75,-3.25',
+                stroke: '#922b21', 'stroke-width': '0.68', 'stroke-linecap': 'round'
+            }));
+            // Дальняя кисть на рукояти
+            axeArm.appendChild(el('circle', { cx: '1.85', cy: '-3.22', r: '0.32', fill: '#d6a266' }));
+
+            // 2. Длинное изогнутое деревянное топорище
+            axeArm.appendChild(el('path', {
+                d: 'M 1.15,-2.35 Q 2.35,-3.55 3.65,-4.95',
+                fill: 'none', stroke: '#8d6e63', 'stroke-width': '0.42', 'stroke-linecap': 'round'
+            }));
+            // Светлый блик вдоль топорища
+            axeArm.appendChild(el('path', {
+                d: 'M 1.25,-2.45 Q 2.4,-3.6 3.55,-4.85',
+                fill: 'none', stroke: '#bcaaa4', 'stroke-width': '0.14', 'stroke-linecap': 'round'
+            }));
+
+            // 3. Ближняя рука (согнута в локте, закатанный рукав и предплечье)
+            axeArm.appendChild(el('path', {
+                d: 'M -0.25,-3.45 L 0.55,-2.75 L 1.55,-2.92',
+                fill: 'none', stroke: '#c0392b', 'stroke-width': '0.78', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+            }));
+            // Предплечье и ближний кулак на топорище
             axeArm.appendChild(el('line', {
-                x1: '0.2', y1: '-3.2', x2: '2.2', y2: '-3.6',
-                stroke: '#d63031', 'stroke-width': '0.85', 'stroke-linecap': 'round'
+                x1: '1.15', y1: '-2.85', x2: '1.58', y2: '-2.92',
+                stroke: '#f1c27d', 'stroke-width': '0.52', 'stroke-linecap': 'round'
             }));
-            // Топорище
-            axeArm.appendChild(el('line', {
-                x1: '1.8', y1: '-2.6', x2: '3.4', y2: '-4.8',
-                stroke: '#a1887f', 'stroke-width': '0.45', 'stroke-linecap': 'round'
+            axeArm.appendChild(el('circle', {
+                cx: '1.6', cy: '-2.92', r: '0.35',
+                fill: '#f1c27d', stroke: '#8d5524', 'stroke-width': '0.12'
             }));
-            // Стальное лезвие топора
-            axeArm.appendChild(el('polygon', {
-                points: '3.0,-4.4 4.1,-5.1 4.3,-4.1 3.3,-3.9',
-                fill: '#dfe6e9', stroke: '#636e72', 'stroke-width': '0.2'
+
+            // 4. МОЩНЫЙ КОЛУН / ТОПОР ЛЕСОРУБА (тёмный обух + блестящее стальное лезвие)
+            axeArm.appendChild(el('path', {
+                d: 'M 3.15,-4.65 L 4.25,-5.35 C 4.55,-4.85 4.65,-4.35 4.45,-3.85 L 3.35,-4.15 Z',
+                fill: '#576574', stroke: '#222f3e', 'stroke-width': '0.16', 'stroke-linejoin': 'round'
             }));
+            // Острая заточенная кромка лезвия
+            axeArm.appendChild(el('path', {
+                d: 'M 4.12,-5.26 C 4.42,-4.8 4.52,-4.35 4.34,-3.92',
+                fill: 'none', stroke: '#ffffff', 'stroke-width': '0.26', 'stroke-linecap': 'round'
+            }));
+
             jack.appendChild(axeArm);
             scene.appendChild(jack);
 
@@ -8383,8 +8669,8 @@ img.src = url;
                 { dx: 1.5, dy: -1.6 }
             ].map(c => {
                 const chip = el('rect', {
-                    x: '-0.3', y: '-1.3', width: '0.55', height: '0.35',
-                    fill: '#ffeaa7', opacity: '0'
+                    x: '-0.3', y: '-1.3', width: '0.55', height: '0.35', rx: '0.08',
+                    fill: '#ffeaa7', stroke: '#d4a017', 'stroke-width': '0.08', opacity: '0'
                 });
                 chip.style.transition = 'transform 0.35s ease-out, opacity 0.35s ease-out';
                 scene.appendChild(chip);
@@ -8479,6 +8765,34 @@ setTimeout(runNextSpot, 3000);
 ();
 
                     });
+// ========== ПОЛНАЯ БЛОКИРОВКА ЗУМА НА МОБИЛЬНЫХ (iOS/Android) И ПК ==========
+// 1. Блокировка жеста щипка (pinch-to-zoom) в Safari на iOS
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+// 2. Блокировка мультитач-зума двумя пальцами на сенсорных экранах
+document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1) {
+        e.preventDefault();
+    }
+}, { passive: false });
+
+// 3. Блокировка масштабирования на ПК через Ctrl + колёсико мыши
+document.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+    }
+}, { passive: false });
+
+// 4. Блокировка горячих клавиш зума на ПК (Ctrl + / Ctrl - / Ctrl 0)
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', '_'].includes(e.key)) {
+        e.preventDefault();
+    }
+});
+
+
 
 </script>
 </body>
