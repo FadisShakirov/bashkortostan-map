@@ -384,35 +384,34 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-
-
-
-  // 🐻 Настройки животных
+ // 🐻 Настройки животных
         animalSpawnIntervalMs: 15000, // Раз в 15 секунд кто-то появляется
         animalVisibleDurationMs: 4000, // Животное видно 4 секунд
         animalScale: 0.5,             // Базовый размер (регулируйте под себя)
         animals: {
             bear: {
                 districts: ['Бурзянский', 'Караидельский'],
-                scaleMultiplier: 1
+                scaleMultiplier: 0.9
             },
             horse: {
                 districts: ['Абзелиловский', 'Зианчуринский'],
-                scaleMultiplier: 1
+                scaleMultiplier: 1.0
             },
             eagle: {
                 districts: ['Хайбуллинский'],
-                scaleMultiplier: 1
+                scaleMultiplier: 0.5
             },
             roedeer: {
                 districts: ['Туймазинский', 'Бакалинский', 'Шаранский', 'Ермекеевский'],
-                scaleMultiplier: 1
+                scaleMultiplier: 0.9
             },
             bee: {
                 districts: ['Белорецкий'],
-                scaleMultiplier: 1
+                scaleMultiplier: 0.8
             }
         },
+
+
 
          // 🌊 Крупные реки (SVG-координаты)
         riversData: [
@@ -444,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ✈️ Настройки самолета
         planeIntervalMs: 50000,  
         planeDurationMs: 25000,   
-        planeScale: 1.0,         
+        planeScale: 1.5,         
         planeEndScale: 0.2,       
         planeCurvature: 0.3      
     };
@@ -1141,20 +1140,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function toggleMusic() {
-        if (!musicEnabled) {
-            kurayAudio.play().then(() => {
-                musicEnabled = true;
-                updateMusicSwitchUI();
-            }).catch(() => {
-                musicEnabled = false;
-                updateMusicSwitchUI();
-            });
-        } else {
-            kurayAudio.pause();
-            musicEnabled = false;
-            updateMusicSwitchUI();
-        }
-    }
+     if (!musicEnabled) {
+         kurayAudio.play().then(() => {
+             musicEnabled = true;
+             updateMusicSwitchUI();
+             if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
+         }).catch(() => {
+             musicEnabled = false;
+             updateMusicSwitchUI();
+         });
+     } else {
+         kurayAudio.pause();
+         musicEnabled = false;
+         updateMusicSwitchUI();
+         if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
+     }
+ }
 
     musicUI.btn.addEventListener('click', toggleMusic);
 
@@ -1203,10 +1204,18 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             svg.unpauseAnimations();
             document.body.classList.remove('effects-off');
+            if (!document.getElementById('baymak-kuraist-scene') && typeof playBaymakKuraistScene === 'function') {
+                playBaymakKuraistScene();
+            }
+        }
+
+        if (typeof window.syncKuraistVisibility === 'function') {
+            window.syncKuraistVisibility();
         }
     }
 
     effectsUI.btn.addEventListener('click', toggleEffects);
+if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
 
     // --- ЛОГИКА И ОБНОВЛЕНИЕ ВНЕШНЕГО ВИДА ТУМБЛЕРА ТЕМЫ ---
     function applyTheme(isDark) {
@@ -1928,7 +1937,7 @@ document.addEventListener('DOMContentLoaded', () => {
             outline.style.transition = `opacity ${CONFIG.fadeDurationMs}ms ease`;
             autoPhotoLayer.appendChild(outline);
 
-            originalRequestAnimationFrame.call(window, () => {
+            requestAnimationFrame(() => {
                 img.style.opacity = '1';
                 shadowOutline.style.opacity = '1';
                 outline.style.opacity = '0.95';
@@ -3715,7 +3724,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ================================================================
 
     // 👇 НАСТРОЙКИ ЧАСТОТЫ ЖИВОТНЫХ (УМЕНЬШЕНО В 2 РАЗА) 👇
-    const MAX_ACTIVE_ANIMALS = 2;     // Максимум 2 зверя на всей карте одновременно
+    const MAX_ACTIVE_ANIMALS = 1;     // Максимум 2 зверя на всей карте одновременно
     const FIRST_SPAWN_DELAY  = 12000;  // Первый зверь появится только через 7 секунд после открытия
     const MIN_REST_MS        = 30000; // Минимальный отдых зверя в укрытии (30 сек)
     const MAX_REST_MS        = 60000; // Максимальный отдых (1 минута)
@@ -4972,14 +4981,17 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
         return g;
     }
 
-     // --- ЛОГИКА ПОЯВЛЕНИЯ И ЕСТЕСТВЕННОГО ДВИЖЕНИЯ ---
+      // --- ЛОГИКА ПОЯВЛЕНИЯ И ЕСТЕСТВЕННОГО ДВИЖЕНИЯ ---
     let isAnimalVisible = false;
 
     function spawnRandomAnimal() {
-        if (!effectsEnabled) return;
+        if (!effectsEnabled || window.isPaused) return;
         if (isAnimalVisible || zoomPopup || currentDistrict) return;
+        if (typeof CONFIG === 'undefined' || !CONFIG.animals) return;
 
         const availableAnimals = Object.keys(CONFIG.animals);
+        if (availableAnimals.length === 0) return;
+
         const animalType = availableAnimals[Math.floor(Math.random() * availableAnimals.length)];
         const animalCfg = CONFIG.animals[animalType];
         
@@ -5005,7 +5017,6 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
         } else if (animalType === 'eagle') {
             pathsToRoam = getPaths(['Хайбуллинский', 'Зианчуринский']);
         } else if (animalType === 'bee') {
-            // ДОБАВЛЕНО ДЛЯ ПЧЕЛЫ: 3 района
             pathsToRoam = getPaths(['Бурзянский', 'Белорецкий', 'Зилаирский']);
         } else {
             if (animalCfg && animalCfg.districts) {
@@ -5019,7 +5030,6 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
         }
 
         if (pathsToRoam.length === 0) return;
-
         // ==========================================
         // ОСОБАЯ ЛОГИКА ДЛЯ ЛЕТАЮЩИХ (Орел и Пчела)
         // ==========================================
@@ -5753,11 +5763,11 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
 
     // 2. Юрты в Зилаирском районе (юг)
     const yurt1 = createYurt();
-    yurt1.setAttribute('transform', 'translate(295, 445) scale(0.4)');
+    yurt1.setAttribute('transform', 'translate(295, 445) scale(0.6)');
     staticLayer.appendChild(yurt1);
 
     const yurt2 = createYurt();
-    yurt2.setAttribute('transform', 'translate(315, 465) scale(0.3)');
+    yurt2.setAttribute('transform', 'translate(315, 465) scale(0.5)');
     staticLayer.appendChild(yurt2);
 
          // --- 🏭 НЕФТЕПЕРЕРАБАТЫВАЮЩИЙ ЗАВОД (Компактный: 1 РВС, 1 здание, 1 колонна, 1 факел) ---
@@ -8366,6 +8376,244 @@ img.src = url;
         }, 450);
     })();
 
+// ==========================================
+    // КУРАИСТ В БАЙМАКСКОМ РАЙОНЕ (По шаблону белебеевской мышки + ночной костёр)
+    // ==========================================
+    const KURAIST_X = 295;           // Координата X (двигайте влево/вправо)
+    const KURAIST_Y = 382;           // Координата Y (двигайте вверх/вниз)
+    const KURAIST_SCALE = 0.8;      // Размер кураиста и костра
+    const KURAIST_FIRST_MS = 4000;   // Задержка до первого появления (4 сек)
+    const KURAIST_PLAY_MS = 16000;   // Сколько мс играет (16 сек)
+    const KURAIST_PAUSE_MS = 20000;  // Пауза между выходами (20 сек)
+
+    let kuraistTimers = [];
+
+    window.stopBaymakKuraistScene = function() {
+        kuraistTimers.forEach(id => clearTimeout(id));
+        kuraistTimers = [];
+        document.getElementById('baymak-kuraist-scene')?.remove();
+    };
+
+    function playBaymakKuraistScene() {
+        const layer = document.getElementById('cities-layer') || svg;
+        if (!layer) return;
+
+        window.stopBaymakKuraistScene();
+
+        const kuraiEl = (tag, attrs) => {
+            const node = document.createElementNS(svgNS, tag);
+            for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+            return node;
+        };
+
+        const sceneG = kuraiEl('g', {
+            id: 'baymak-kuraist-scene',
+            transform: `translate(${KURAIST_X}, ${KURAIST_Y}) scale(${KURAIST_SCALE})`,
+            opacity: '0'
+        });
+        sceneG.style.transition = 'opacity 0.6s ease';
+
+        // 1. НОЧНОЙ КОСТЁР (виден только в ночном режиме dark-mode)
+        const isDarkNow = document.body.classList.contains('dark-mode');
+        const campfireG = kuraiEl('g', {
+            id: 'baymak-night-campfire',
+            transform: 'translate(-22, 14)',
+            opacity: isDarkNow ? '1' : '0'
+        });
+        campfireG.style.transition = 'opacity 0.5s ease';
+
+        campfireG.appendChild(kuraiEl('ellipse', { cx: '0', cy: '2', rx: '16', ry: '8', fill: 'rgba(255, 140, 20, 0.32)' }));
+        campfireG.appendChild(kuraiEl('ellipse', { cx: '0', cy: '1.5', rx: '9', ry: '4.5', fill: 'rgba(255, 200, 70, 0.45)' }));
+        campfireG.appendChild(kuraiEl('rect', { x: '-7', y: '-1', width: '14', height: '2.6', rx: '1.2', transform: 'rotate(24)', fill: '#4e342e', stroke: '#2c1b18', 'stroke-width': '0.4' }));
+        campfireG.appendChild(kuraiEl('rect', { x: '-7', y: '-1', width: '14', height: '2.6', rx: '1.2', transform: 'rotate(-24)', fill: '#5d4037', stroke: '#2c1b18', 'stroke-width': '0.4' }));
+        campfireG.appendChild(kuraiEl('ellipse', { cx: '0', cy: '0.5', rx: '4.5', ry: '2', fill: '#e17055' }));
+
+        const outerFlame = kuraiEl('path', { d: 'M -5,0 C -6,-6 -2,-11 0,-15 C 2,-11 6,-6 5,0 Z', fill: '#ff6b00' });
+        outerFlame.appendChild(kuraiEl('animate', {
+            attributeName: 'd',
+            values: 'M -5,0 C -6,-6 -2,-11 0,-15 C 2,-11 6,-6 5,0 Z; M -5.5,0 C -4,-7 -3,-12 1,-16 C 4,-11 6,-5 5,0 Z; M -5,0 C -6,-6 -2,-11 0,-15 C 2,-11 6,-6 5,0 Z',
+            dur: '0.7s', repeatCount: 'indefinite'
+        }));
+        campfireG.appendChild(outerFlame);
+
+        const innerFlame = kuraiEl('path', { d: 'M -2.8,0 C -3.2,-4 -1,-7.5 0,-10.5 C 1,-7.5 3.2,-4 2.8,0 Z', fill: '#ffeaa7' });
+        innerFlame.appendChild(kuraiEl('animate', {
+            attributeName: 'd',
+            values: 'M -2.8,0 C -3.2,-4 -1,-7.5 0,-10.5 C 1,-7.5 3.2,-4 2.8,0 Z; M -2.5,0 C -2,-5 -1.5,-8.5 0.5,-11.5 C 2.5,-8 3,-4 2.8,0 Z; M -2.8,0 C -3.2,-4 -1,-7.5 0,-10.5 C 1,-7.5 3.2,-4 2.8,0 Z',
+            dur: '0.55s', repeatCount: 'indefinite'
+        }));
+        campfireG.appendChild(innerFlame);
+
+        [
+            { x1: -2, x2: -5, dur: '1.4s', begin: '0s' },
+            { x1: 1,  x2: 4,  dur: '1.7s', begin: '0.5s' },
+            { x1: 0,  x2: -2, dur: '1.5s', begin: '0.9s' }
+        ].forEach(sp => {
+            const spark = kuraiEl('circle', { cx: sp.x1, cy: '-8', r: '0.8', fill: '#ffeaa7' });
+            spark.appendChild(kuraiEl('animate', { attributeName: 'cy', values: '-8; -24', dur: sp.dur, begin: sp.begin, repeatCount: 'indefinite' }));
+            spark.appendChild(kuraiEl('animate', { attributeName: 'cx', values: `${sp.x1}; ${sp.x2}`, dur: sp.dur, begin: sp.begin, repeatCount: 'indefinite' }));
+            spark.appendChild(kuraiEl('animate', { attributeName: 'opacity', values: '1; 0', dur: sp.dur, begin: sp.begin, repeatCount: 'indefinite' }));
+            campfireG.appendChild(spark);
+        });
+
+        sceneG.appendChild(campfireG);
+
+        // 2. КУРАИСТ В НАСТОЯЩЕМ БАШКИРСКОМ КОСТЮМЕ (ШАПКА С ЛИСЬИМ ХВОСТОМ И ЧЕРТЫ ЛИЦА)
+        sceneG.appendChild(kuraiEl('ellipse', { cx: '0', cy: '18', rx: '12', ry: '4.2', fill: 'rgba(0, 0, 0, 0.34)' }));
+
+        // Ноги в сапогах
+        sceneG.appendChild(kuraiEl('path', { d: 'M -4.5,4 L -5.5,16.5 L -2.2,16.5 L -1.2,5 Z', fill: '#1e272e' }));
+        sceneG.appendChild(kuraiEl('path', { d: 'M 1.2,5 L 2.2,16.5 L 5.5,16.5 L 4.5,4 Z', fill: '#141a1f' }));
+        sceneG.appendChild(kuraiEl('ellipse', { cx: '-4.2', cy: '16.8', rx: '2.4', ry: '1.1', fill: '#111' }));
+        sceneG.appendChild(kuraiEl('ellipse', { cx: '4.2',  cy: '16.8', rx: '2.4', ry: '1.1', fill: '#111' }));
+
+        // Верхняя часть корпуса с плавным покачиванием
+        const musicianBody = kuraiEl('g', {});
+        musicianBody.appendChild(kuraiEl('animateTransform', {
+            attributeName: 'transform', type: 'rotate',
+            values: '-2 0 4; 3 0 4; -2 0 4', dur: '2.6s', repeatCount: 'indefinite'
+        }));
+
+        // ПУШИСТЫЙ МЕХОВОЙ ХВОСТ БАШКИРСКОЙ ШАПКИ (спадает за правым плечом, как на фото)
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M 4.5,-21 C 8.5,-16 10.5,-7 9.5,2 C 8.2,4 6.2,3.5 5.8,0.5 C 5.5,-6 4.5,-13 3.5,-18 Z',
+            fill: '#d9a05b', stroke: '#8c5822', 'stroke-width': '0.45', 'stroke-linejoin': 'round'
+        }));
+        // Светлый пушистый кончик хвоста
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M 6.2,-2 C 7.5,0.5 8.8,1.5 9.2,2.5 C 7.8,3.8 6.2,3.2 5.9,0.8 Z',
+            fill: '#f5e6cc'
+        }));
+
+        // Рубаха и пояс с золотой бляхой
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -6,-14 L 6,-14 L 7,5 L -7,5 Z', fill: '#2ecc71' }));
+        musicianBody.appendChild(kuraiEl('rect', { x: '-6.2', y: '-1.5', width: '12.4', height: '2.2', fill: '#2c1e16' }));
+        musicianBody.appendChild(kuraiEl('ellipse', { cx: '0', cy: '-0.4', rx: '2.2', ry: '1.3', fill: '#f1c40f' }));
+
+        // Распашной башкирский елян с золотым и красным орнаментом
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -5.5,-15 L -10.5,13 L -3.5,13 L -2.2,-15 Z', fill: '#165b44', stroke: '#08241b', 'stroke-width': '0.5' }));
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -3.2,-14.5 L -4.2,12.5', stroke: '#f1c40f', 'stroke-width': '1.3', 'stroke-dasharray': '1.8 1.2' }));
+
+        musicianBody.appendChild(kuraiEl('path', { d: 'M 2.2,-15 L 3.8,13 L 10.5,13 L 6.5,-15 Z', fill: '#114a37', stroke: '#08241b', 'stroke-width': '0.5' }));
+        musicianBody.appendChild(kuraiEl('path', { d: 'M 3.2,-14.5 L 4.5,12.5', stroke: '#e74c3c', 'stroke-width': '1.3', 'stroke-dasharray': '1.8 1.2' }));
+
+        // Шея и открытое лицо вполоборота влево
+        musicianBody.appendChild(kuraiEl('rect', { x: '-1.8', y: '-16', width: '3.6', height: '2.5', fill: '#e0ac69' }));
+        musicianBody.appendChild(kuraiEl('ellipse', {
+            cx: '-0.5', cy: '-19.2', rx: '4.3', ry: '4.6',
+            fill: '#f1c27d', stroke: '#a66e38', 'stroke-width': '0.35'
+        }));
+
+        // ЧЕРТЫ ЛИЦА (взгляд направлен влево вдоль курая)
+        // Тёмные брови
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -4.2,-20.8 Q -3.2,-21.4 -2.2,-20.8', fill: 'none', stroke: '#2c1e16', 'stroke-width': '0.55', 'stroke-linecap': 'round' }));
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -1.2,-20.8 Q -0.1,-21.4 0.9,-20.8', fill: 'none', stroke: '#2c1e16', 'stroke-width': '0.55', 'stroke-linecap': 'round' }));
+        // Глаза (вдохновенный взгляд при игре)
+        musicianBody.appendChild(kuraiEl('ellipse', { cx: '-3.2', cy: '-19.7', rx: '0.65', ry: '0.45', fill: '#1e272e' }));
+        musicianBody.appendChild(kuraiEl('ellipse', { cx: '-0.2', cy: '-19.7', rx: '0.65', ry: '0.45', fill: '#1e272e' }));
+        // Нос вполоборота влево
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -2.2,-19.8 L -3.3,-18.1 L -2.1,-17.8', fill: 'none', stroke: '#9c6234', 'stroke-width': '0.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        // Тонкие усы и губы у мундштука курая
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -3.1,-17.1 Q -2.2,-17.6 -1.1,-17.0', fill: 'none', stroke: '#2c1e16', 'stroke-width': '0.55', 'stroke-linecap': 'round' }));
+        musicianBody.appendChild(kuraiEl('circle', { cx: '-2.2', cy: '-16.4', r: '0.55', fill: '#c0392b' }));
+
+        // НАСТОЯЩАЯ БАШКИРСКАЯ МЕХОВАЯ ШАПКА (высоко на лбу, не закрывает лицо!)
+        // Суконный красный/терракотовый верх шапки (тулья)
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M -4.2,-23.5 C -3.5,-28.5 3.5,-29.5 4.8,-24.5 L 4.2,-22.5 L -4.2,-22.5 Z',
+            fill: '#c0392b', stroke: '#78281f', 'stroke-width': '0.45'
+        }));
+        // Золотой кант по краю тульи
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M -3.8,-24.5 Q 0,-26.5 4.4,-24.5',
+            fill: 'none', stroke: '#f1c40f', 'stroke-width': '0.5'
+        }));
+        // Пушистая светло-рыжая меховая опушка (лисица/куница)
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M -5.8,-22.5 C -6.5,-25.2 -3.5,-26.5 0,-26.2 C 3.8,-26.5 6.8,-25.0 6.2,-22.0 C 6.0,-20.2 4.8,-19.2 3.6,-19.8 C 2.5,-21.8 -2.5,-21.8 -4.2,-20.5 C -5.2,-20.2 -5.8,-21.2 -5.8,-22.5 Z',
+            fill: '#e3b26b', stroke: '#9c682b', 'stroke-width': '0.5', 'stroke-linejoin': 'round'
+        }));
+        // Светлый меховой блик на опушке
+        musicianBody.appendChild(kuraiEl('path', {
+            d: 'M -4.2,-23.8 Q 0,-25.2 4.2,-23.6',
+            fill: 'none', stroke: '#faebd7', 'stroke-width': '1.2', 'stroke-linecap': 'round', opacity: '0.85'
+        }));
+
+        // Тростниковый курай (идёт точно от губ музыканта влево-вниз)
+        musicianBody.appendChild(kuraiEl('line', {
+            x1: '-2.2', y1: '-16.4', x2: '-17.5', y2: '-6.2',
+            stroke: '#e6c26e', 'stroke-width': '1.5', 'stroke-linecap': 'round'
+        }));
+        musicianBody.appendChild(kuraiEl('line', {
+            x1: '-2.2', y1: '-16.4', x2: '-17.5', y2: '-6.2',
+            stroke: '#9c7324', 'stroke-width': '0.45', 'stroke-linecap': 'round'
+        }));
+
+        // Руки, держащие курай
+        musicianBody.appendChild(kuraiEl('path', { d: 'M -5.5,-13.5 L -11,-11 L -9.5,-12', fill: 'none', stroke: '#1b6b50', 'stroke-width': '3.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        musicianBody.appendChild(kuraiEl('circle', { cx: '-9.2', cy: '-12.2', r: '1.5', fill: '#f1c27d' }));
+
+        musicianBody.appendChild(kuraiEl('path', { d: 'M 5.5,-13.5 L -3,-8.5 L -13.5,-9.2', fill: 'none', stroke: '#1b6b50', 'stroke-width': '3.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        musicianBody.appendChild(kuraiEl('circle', { cx: '-13.8', cy: '-9.2', r: '1.5', fill: '#f1c27d' }));
+
+        sceneG.appendChild(musicianBody);
+
+        // 3. АНИМАЦИЯ МЕЛОДИИ (НОТКИ)
+        [
+            { symbol: '♪', dx1: -19, dy1: -7, dx2: -32, dy2: -24, dur: '2.2s', begin: '0s',   color: '#ffd166' },
+            { symbol: '♫', dx1: -18, dy1: -6, dx2: -28, dy2: -28, dur: '2.6s', begin: '0.7s', color: '#74b9ff' },
+            { symbol: '♩', dx1: -20, dy1: -8, dx2: -35, dy2: -19, dur: '2.4s', begin: '1.4s', color: '#55efc4' }
+        ].forEach(n => {
+            const noteText = kuraiEl('text', {
+                x: n.dx1, y: n.dy1, fill: n.color,
+                'font-size': '9', 'font-weight': 'bold',
+                style: 'pointer-events: none;'
+            });
+            noteText.textContent = n.symbol;
+            noteText.appendChild(kuraiEl('animate', { attributeName: 'x', values: `${n.dx1}; ${n.dx2}`, dur: n.dur, begin: n.begin, repeatCount: 'indefinite' }));
+            noteText.appendChild(kuraiEl('animate', { attributeName: 'y', values: `${n.dy1}; ${n.dy2}`, dur: n.dur, begin: n.begin, repeatCount: 'indefinite' }));
+            noteText.appendChild(kuraiEl('animate', { attributeName: 'opacity', values: '0; 1; 1; 0', keyTimes: '0; 0.2; 0.75; 1', dur: n.dur, begin: n.begin, repeatCount: 'indefinite' }));
+            sceneG.appendChild(noteText);
+        });
+
+       layer.appendChild(sceneG);
+
+        // 4. СВЯЗЬ С ТУМБЛЕРАМИ МУЗЫКИ И ЭФФЕКТОВ + НОЧНОЙ КОСТЁР
+        function syncCampfire() {
+            const isDark = document.body.classList.contains('dark-mode');
+            campfireG.setAttribute('opacity', isDark ? '1' : '0');
+        }
+
+        window.syncKuraistVisibility = function() {
+            const isMusicOn = (typeof musicEnabled !== 'undefined') ? musicEnabled : false;
+            const isEffectsOn = (typeof effectsEnabled !== 'undefined') ? effectsEnabled : true;
+            const isCardOpen = Boolean(window.isPaused);
+
+            if (isMusicOn && isEffectsOn && !isCardOpen) {
+                syncCampfire();
+                sceneG.style.opacity = '1';
+                sceneG.setAttribute('opacity', '1');
+            } else {
+                sceneG.style.opacity = '0';
+                sceneG.setAttribute('opacity', '0');
+            }
+        };
+
+        // Следим за переключением дня и ночи — костёр загорается/гаснет автоматически
+        new MutationObserver(() => {
+            syncCampfire();
+        }).observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+
+        // Начальная синхронизация
+        window.syncKuraistVisibility();
+    }
+
+    // Сразу создаём сцену в скрытом виде (показ управляется тумблерами музыки и эффектов)
+    playBaymakKuraistScene();
+
 /* =========================================================================
        ФИНАЛЬНАЯ АНИМАЦИЯ: ДРОВОСЕК (Караидельский <-> Учалинский поочерёдно)
        ========================================================================= */
@@ -8794,7 +9042,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 
-
+ 
 </script>
 </body>
 </html>
