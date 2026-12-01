@@ -397,10 +397,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 districts: ['Абзелиловский', 'Зианчуринский'],
                 scaleMultiplier: 1.0
             },
-            eagle: {
-                districts: ['Хайбуллинский'],
-                scaleMultiplier: 0.5
-            },
             roedeer: {
                 districts: ['Туймазинский', 'Бакалинский', 'Шаранский', 'Ермекеевский'],
                 scaleMultiplier: 0.9
@@ -5030,10 +5026,10 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
         }
 
         if (pathsToRoam.length === 0) return;
+         // ==========================================
+        // ОСОБАЯ ЛОГИКА ДЛЯ ЛЕТАЮЩЕЙ ПЧЕЛЫ (30 FPS + ПАУЗА)
         // ==========================================
-        // ОСОБАЯ ЛОГИКА ДЛЯ ЛЕТАЮЩИХ (Орел и Пчела)
-        // ==========================================
-        if (animalType === 'eagle' || animalType === 'bee') {
+        if (animalType === 'bee') {
             if (pathsToRoam.length < 2) return; // Нужно минимум 2 района для полета
             
             // Выбираем стартовый и конечный районы (они должны быть разными)
@@ -5059,18 +5055,18 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
             const nx = -dy / dist;
             const ny = dx / dist;
             const sign = Math.random() > 0.5 ? 1 : -1;
-            // Изгиб траектории (для пчелы можно сделать чуть более виляющий полет)
-            const offset = dist * (animalType === 'bee' ? 0.4 : 0.3) * sign; 
+            // Плавный изгиб траектории полёта пчелы
+            const offset = dist * 0.4 * sign; 
             const cx = midX + nx * offset;
             const cy = midY + ny * offset;
 
             const wrapper = document.createElementNS(svgNS, 'g');
-            // Масштаб (пчела меньше орла)
-            const scale = CONFIG.animalScale * (animalCfg.scaleMultiplier || 1) * (animalType === 'eagle' ? 2 : 4); 
+            const scale = CONFIG.animalScale * (animalCfg.scaleMultiplier || 1) * 4; 
             
-            const animalContent = animalType === 'eagle' ? createEagle() : createBee();
+            const animalContent = createBee();
             
-            animalContent.setAttribute('class', 'animal-fly animal-shadow');
+            // Убрали тяжёлый filter: drop-shadow (animal-shadow) для плавности на мобильных
+            animalContent.setAttribute('class', 'animal-fly');
             wrapper.appendChild(animalContent);
             wrapper.style.opacity = '0';
             wrapper.style.transition = 'opacity 1s ease';
@@ -5082,38 +5078,55 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
                 requestAnimationFrame(() => { wrapper.style.opacity = '1'; });
             });
 
-            // Пчела летит быстрее орла (6 секунд против 8)
-            const duration = animalType === 'eagle' ? 8000 : 6000; 
-            const startTime = performance.now();
+            const duration = 6000; // Пчела перелетает за 6 секунд
+            let startTime = performance.now();
+            let pausedTime = 0;
+            let lastFrameTime = 0;
+            const FRAME_TIME = 1000 / 30; // Жёсткий лимит 30 FPS
 
-          function animateFlyer(time) {
+            function animateFlyer(time) {
+                // Пауза при открытой карточке района или выключении эффектов
+                if (window.isPaused || (typeof effectsEnabled !== 'undefined' && !effectsEnabled)) {
+                    if (pausedTime === 0) pausedTime = time;
+                    requestAnimationFrame(animateFlyer);
+                    return;
+                } else if (pausedTime !== 0) {
+                    startTime += (time - pausedTime);
+                    pausedTime = 0;
+                }
+
+                // Ограничение до 30 кадров в секунду
+                if (time - lastFrameTime < FRAME_TIME) {
+                    requestAnimationFrame(animateFlyer);
+                    return;
+                }
+                lastFrameTime = time;
+
                 const elapsed = time - startTime;
                 const t = Math.min(elapsed / duration, 1);
 
-                // Формула кривой Безье (эти две строки потерялись при замене)
-                const x = (1-t)*(1-t)*startPos.x + 2*(1-t)*t*cx + t*t*endPos.x;
-                const y = (1-t)*(1-t)*startPos.y + 2*(1-t)*t*cy + t*t*endPos.y;
+                // Кривая Безье
+                const x = (1 - t) * (1 - t) * startPos.x + 2 * (1 - t) * t * cx + t * t * endPos.x;
+                const y = (1 - t) * (1 - t) * startPos.y + 2 * (1 - t) * t * cy + t * t * endPos.y;
 
-                // Вычисляем направление полёта по вектору скорости
-                const dx_t = 2*(1-t)*(cx-startPos.x) + 2*t*(endPos.x-cx);
-                const dy_t = 2*(1-t)*(cy-startPos.y) + 2*t*(endPos.y-cy);
+                // Вектор направления полёта
+                const dx_t = 2 * (1 - t) * (cx - startPos.x) + 2 * t * (endPos.x - cx);
+                const dy_t = 2 * (1 - t) * (cy - startPos.y) + 2 * t * (endPos.y - cy);
 
-                // Плавное уменьшение при подлете к концу (исчезновение вдали)
+                // Плавное уменьшение при подлёте к концу
                 let currentScale = scale;
                 if (t > 0.8) {
                     currentScale = scale * (1 - (t - 0.8) / 0.2 * 0.5); 
                 }
 
-                // Единая защита от переворота вверх брюхом для 2.5D-орла и 2.5D-пчелы
+                // Разворот по направлению полёта без переворота вверх брюхом
                 const dirX = dx_t >= 0 ? 1 : -1;
-                // Лёгкий естественный наклон корпуса при наборе высоты или снижении (не более ±15° / ±18°)
-                const maxTilt = animalType === 'bee' ? 18 : 15;
                 const rawTilt = Math.atan2(dy_t, Math.abs(dx_t) + 15) * 180 / Math.PI;
-                const tilt = Math.max(-maxTilt, Math.min(maxTilt, rawTilt)) * dirX;
+                const tilt = Math.max(-18, Math.min(18, rawTilt)) * dirX;
 
                 wrapper.setAttribute(
                     'transform',
-                    `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${currentScale * dirX}, ${currentScale})`
+                    `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${(currentScale * dirX).toFixed(2)}, ${currentScale.toFixed(2)})`
                 );
 
                 if (t < 1) {

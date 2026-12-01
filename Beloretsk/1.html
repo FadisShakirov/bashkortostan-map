@@ -1051,11 +1051,18 @@ html, body {
     .gallery-nav-prev { left: 12px; }
     .gallery-nav-next { right: 12px; }
 
-    @media (max-width: 768px) {
+      @media (max-width: 768px) {
         .carousel img { height: 155px; width: 225px; }
     }
 
-
+    /* Отключаем облака только на мобильных сенсорных устройствах (на ПК с мышью остаются) */
+    @media (hover: none) and (pointer: coarse) {
+        .clouds-layer, #clouds-container {
+            display: none !important;
+            visibility: hidden !important;
+            animation: none !important;
+        }
+    }
     </style>
 </head>
 <body>
@@ -1419,57 +1426,65 @@ resetBtn.addEventListener('click', () => applyCategoryFilter(null));
             }
         });
 
-          // ========== ОБЛАКА ПОВЕРХ ФОНА (ОРИГИНАЛЬНЫЙ ВИД + ИСПРАВЛЕНИЕ ПРОПАДАНИЯ) ==========
-         const cloudsContainer = document.getElementById('clouds-container');
-        const TARGET_FPS = 30; 
-        const FRAME_TIME = 1000 / TARGET_FPS;
-        const cloudsData = [];
-        let lastRender = 0;
+          // ========== ОБЛАКА ПОВЕРХ ФОНА (ТОЛЬКО ДЛЯ ПК — НА МОБИЛЬНЫХ ОТКЛЮЧЕНЫ) ==========
+        const cloudsContainer = document.getElementById('clouds-container');
+        const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+            || (window.matchMedia('(hover: none) and (pointer: coarse)').matches && window.screen.width <= 1024);
 
-        function createCloud(layerClass, speedMin, speedMax) {
-            const cloud = document.createElement('div');
-            cloud.className = `cloud ${layerClass}`;
-            const topPos = Math.random() * 50 - 10; 
-            const durationMs = (Math.random() * (speedMax - speedMin) + speedMin) * 1000;
-            const delayMs = Math.random() * -durationMs;
-            cloud.style.top = `${topPos}%`;
+        if (cloudsContainer && !isMobileDevice) {
+            const TARGET_FPS = 30; 
+            const FRAME_TIME = 1000 / TARGET_FPS;
+            const cloudsData = [];
+            let lastRender = 0;
 
-            const numParts = Math.floor(Math.random() * 4) + 3; 
-            let currentLeftOffset = 0;
-            for (let i = 0; i < numParts; i++) {
-                const part = document.createElement('div');
-                part.className = 'cloud-part';
-                const size = Math.random() * 600 + 250; 
-                const offsetY = (Math.random() * size * 0.8) - (size * 0.4); 
-                part.style.width = `${size}px`;
-                part.style.height = `${size}px`;
-                part.style.top = `${offsetY}px`;
-                part.style.left = `${currentLeftOffset}px`;
-                currentLeftOffset += size * 0.95; 
-                cloud.appendChild(part);
+            function createCloud(layerClass, speedMin, speedMax) {
+                const cloud = document.createElement('div');
+                cloud.className = `cloud ${layerClass}`;
+                const topPos = Math.random() * 50 - 10; 
+                const durationMs = (Math.random() * (speedMax - speedMin) + speedMin) * 1000;
+                const delayMs = Math.random() * -durationMs;
+                cloud.style.top = `${topPos}%`;
+
+                const numParts = Math.floor(Math.random() * 4) + 3; 
+                let currentLeftOffset = 0;
+                for (let i = 0; i < numParts; i++) {
+                    const part = document.createElement('div');
+                    part.className = 'cloud-part';
+                    const size = Math.random() * 600 + 250; 
+                    const offsetY = (Math.random() * size * 0.8) - (size * 0.4); 
+                    part.style.width = `${size}px`;
+                    part.style.height = `${size}px`;
+                    part.style.top = `${offsetY}px`;
+                    part.style.left = `${currentLeftOffset}px`;
+                    currentLeftOffset += size * 0.95; 
+                    cloud.appendChild(part);
+                }
+                cloudsContainer.appendChild(cloud);
+                cloudsData.push({ element: cloud, durationMs, startTime: performance.now() + delayMs });
             }
-            cloudsContainer.appendChild(cloud);
-            cloudsData.push({ element: cloud, durationMs, startTime: performance.now() + delayMs });
-        }
 
-        for (let i = 0; i < 5; i++) createCloud('cloud-back', 60, 150);
-        for (let i = 0; i < 7; i++) createCloud('cloud-mid', 100, 200);
+            for (let i = 0; i < 5; i++) createCloud('cloud-back', 60, 150);
+            for (let i = 0; i < 7; i++) createCloud('cloud-mid', 100, 200);
 
-        function animateAllClouds(time) {
+            function animateAllClouds(time) {
+                requestAnimationFrame(animateAllClouds);
+                if (document.hidden) return;
+                if (time - lastRender < FRAME_TIME) return;
+                lastRender = time;
+
+                for (let i = 0; i < cloudsData.length; i++) {
+                    const c = cloudsData[i];
+                    const elapsed = time - c.startTime;
+                    if (elapsed < 0) continue; 
+                    const progress = (elapsed % c.durationMs) / c.durationMs;
+                    const currentX = -100 + 200 * progress;
+                    c.element.style.transform = `translate3d(${currentX}vw, 0, 0)`;
+                }
+            }
             requestAnimationFrame(animateAllClouds);
-            if (time - lastRender < FRAME_TIME) return;
-            lastRender = time;
-
-            for (let i = 0; i < cloudsData.length; i++) {
-                const c = cloudsData[i];
-                const elapsed = time - c.startTime;
-                if (elapsed < 0) continue; 
-                const progress = (elapsed % c.durationMs) / c.durationMs;
-                const currentX = -100 + 200 * progress;
-                c.element.style.transform = `translate3d(${currentX}vw, 0, 0)`;
-            }
+        } else if (cloudsContainer) {
+            cloudsContainer.style.display = 'none';
         }
-        requestAnimationFrame(animateAllClouds);
 
         // ==========================================
     // 1. ЛОГИКА ПОГОДЫ (wttr.in)
