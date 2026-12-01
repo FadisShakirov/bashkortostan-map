@@ -1487,14 +1487,17 @@ resetBtn.addEventListener('click', () => applyCategoryFilter(null));
             }
 
             if (isMobileDevice) {
-                // На смартфонах: те же облака в оригинальном стиле, но стоят неподвижно
+                // На смартфонах: те же облака в оригинальном стиле, но зафиксированы на экране
                 [
                     { left: -15, top: 2 },
                     { left: 18,  top: 14 },
                     { left: 52,  top: 5 },
                     { left: 78,  top: 22 },
                     { left: 5,   top: 34 }
-                ].forEach(pos => createCloud('cloud-back', 60, 150, pos));
+                ].forEach(pos => {
+                    createCloud('cloud-back', 60, 150, pos);
+                    cloudsData[cloudsData.length - 1].element.style.transform = 'translate3d(0, 0, 0)';
+                });
 
                 [
                     { left: -10, top: 8 },
@@ -1504,7 +1507,10 @@ resetBtn.addEventListener('click', () => applyCategoryFilter(null));
                     { left: 82,  top: 12 },
                     { left: 25,  top: 42 },
                     { left: 68,  top: 40 }
-                ].forEach(pos => createCloud('cloud-mid', 100, 200, pos));
+                ].forEach(pos => {
+                    createCloud('cloud-mid', 100, 200, pos);
+                    cloudsData[cloudsData.length - 1].element.style.transform = 'translate3d(0, 0, 0)';
+                });
             } else {
                 // На ПК: оригинальная плавная анимация без изменений
                 for (let i = 0; i < 5; i++) createCloud('cloud-back', 60, 150);
