@@ -1209,6 +1209,16 @@ document.addEventListener('DOMContentLoaded', () => {
             window.syncKuraistVisibility();
         }
     }
+  // Синхронизируем паузу SVG и CSS сразу при загрузке страницы (до первого клика по тумблеру)
+    if (!effectsEnabled) {
+        if (typeof svg !== 'undefined' && svg.pauseAnimations) svg.pauseAnimations();
+        document.body.classList.add('effects-off');
+    } else {
+        if (typeof svg !== 'undefined' && svg.unpauseAnimations) svg.unpauseAnimations();
+        document.body.classList.remove('effects-off');
+    }
+
+
 
     effectsUI.btn.addEventListener('click', toggleEffects);
 if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
@@ -7241,23 +7251,32 @@ function createWindTurbine(x, y, scale) {
         const oldStyle = document.getElementById('tourist-island-style');
         if (oldStyle) oldStyle.remove();
 
-        // 1. КАТЕГОРИИ ТУРИЗМА БАШКОРТОСТАНА
+        // 1. КАТЕГОРИИ ТУРИЗМА БАШКОРТОСТАНА (Названия строго по districtFolderMap)
         const TOUR_CATEGORIES = [
             {
                 id: 'mountains',
                 icon: '🏔️',
                 label: 'Горы',
-                color: '#e17055',
-                darkShadow: '#b34b32',
+                color: '#ff6b35',       // Яркий терракотово-оранжевый
+                darkShadow: '#b83d10',
                 hint: 'Б. Иремель, Айгир, Малиновая, Банное, шихан Торатау',
                 districts: ['Белорецкий', 'Учалинский', 'Архангельский', 'Абзелиловский', 'Ишимбайский', 'Бурзянский']
+            },
+            {
+                id: 'ski',
+                icon: '🎿',
+                label: 'Горнолыжки',
+                color: '#ffbe0b',       // Яркий солнечно-золотой
+                darkShadow: '#b58300',
+                hint: 'Абзаково, Банное, Мраткино, Кандрыкуль, Павловский парк, Куш-Тау, Ак-Йорт',
+                districts: ['Белорецкий', 'Абзелиловский', 'Туймазинский', 'Нуримановский', 'Ишимбайский', 'Уфа']
             },
             {
                 id: 'rafting',
                 icon: '🚣',
                 label: 'Сплавы',
-                color: '#0984e3',
-                darkShadow: '#065ca3',
+                color: '#ff4d6d',       // Яркий кораллово-алый (вместо синего)
+                darkShadow: '#a61c36',
                 hint: 'Реки Белая (Агидель), Зилим, Инзер, Ай, Нугуш, Юрюзань',
                 districts: ['Бурзянский', 'Белорецкий', 'Гафурийский', 'Мелеузовский', 'Салаватский', 'Караидельский', 'Архангельский']
             },
@@ -7265,8 +7284,8 @@ function createWindTurbine(x, y, scale) {
                 id: 'caves',
                 icon: '🦇',
                 label: 'Пещеры',
-                color: '#6c5ce7',
-                darkShadow: '#4b3cb5',
+                color: '#f72585',       // Яркая фуксия / маджента
+                darkShadow: '#9e0b4e',
                 hint: 'Шульган-Таш, Аскинская ледяная, Киндерлинская, Мурадымовское ущелье',
                 districts: ['Бурзянский', 'Архангельский', 'Гафурийский', 'Кугарчинский', 'Ишимбайский', 'Салаватский']
             },
@@ -7274,8 +7293,8 @@ function createWindTurbine(x, y, scale) {
                 id: 'lakes',
                 icon: '💧',
                 label: 'Озёра',
-                color: '#00a8a3',
-                darkShadow: '#007571',
+                color: '#ffd166',       // Тёплый янтарный (вместо бирюзового)
+                darkShadow: '#b38922',
                 hint: 'Аслыкуль, Кандрыкуль, Якты-Куль, Павловское вдхр., вдп. Гадельша и Куперля',
                 districts: ['Давлекановский', 'Туймазинский', 'Абзелиловский', 'Караидельский', 'Баймакский', 'Мелеузовский']
             },
@@ -7283,26 +7302,26 @@ function createWindTurbine(x, y, scale) {
                 id: 'spa',
                 icon: '♨️',
                 label: 'Санатории',
-                color: '#e84393',
-                darkShadow: '#b32469',
+                color: '#ff758f',       // Контрастный розовый коралл
+                darkShadow: '#b0354d',
                 hint: 'Янган-Тау, Красноусольск, Ассы, Якты-Куль, Юматово',
-                districts: ['Салаватский', 'Гафурийский', 'Белорецкий', 'Абзелиловский', 'Уфимский', 'Аскинский']
+                districts: ['Салаватский', 'Гафурийский', 'Белорецкий', 'Абзелиловский', 'Уфа', 'Аскинский']
             },
             {
                 id: 'ethno',
                 icon: '🏛️',
                 label: 'Этно и история',
-                color: '#e67e22',
-                darkShadow: '#b05a0e',
+                color: '#fb8500',       // Насыщенный янтарно-медный
+                darkShadow: '#a85600',
                 hint: 'Уфа, мавзолей Тура-хана, геопарк Торатау, Темясово, бортевой мёд',
-                districts: ['Уфимский', 'Чишминский', 'Ишимбайский', 'Баймакский', 'Бурзянский']
+                districts: ['Уфа', 'Чишминский', 'Ишимбайский', 'Баймакский', 'Бурзянский']
             },
             {
                 id: 'nature',
                 icon: '🌲',
                 label: 'Заповедники',
-                color: '#00b894',
-                darkShadow: '#008268',
+                color: '#ff9f1c',       // Яркий шафрановый (вместо зелёного)
+                darkShadow: '#b06600',
                 hint: 'Нацпарк «Башкирия», Шульган-Таш, Башкирский и Южно-Уральский заповедники',
                 districts: ['Бурзянский', 'Мелеузовский', 'Белорецкий', 'Кугарчинский']
             }
@@ -7578,7 +7597,7 @@ function createWindTurbine(x, y, scale) {
 
         let activeCatId = null;
 
-        // 4. ФУНКЦИЯ ПОДСВЕТКИ КОНТУРОВ И ОБНОВЛЕНИЯ СОСТОЯНИЯ КНОПОК
+         // 4. ФУНКЦИЯ ПОДСВЕТКИ КОНТУРОВ И ОБНОВЛЕНИЯ СОСТОЯНИЯ КНОПОК
         function applyTourFilter(cat) {
             const districtPaths = svg.querySelectorAll('[data-district-name]');
 
@@ -7588,6 +7607,8 @@ function createWindTurbine(x, y, scale) {
                     p.style.removeProperty('--tour-accent');
                     p.style.removeProperty('stroke');
                     p.style.removeProperty('stroke-width');
+                    p.style.removeProperty('stroke-linejoin');
+                    p.style.removeProperty('vector-effect');
                     p.style.removeProperty('filter');
                 });
                 grid.querySelectorAll('.ti-btn').forEach(btn => {
@@ -7617,7 +7638,7 @@ function createWindTurbine(x, y, scale) {
                 }
             });
 
-            // Подсвечиваем подходящие районы на карте
+            // Подсвечиваем подходящие районы на карте чёткой контрастной обводкой
             districtPaths.forEach(p => {
                 const dName = (p.dataset.districtName || '').trim();
                 const isMatch = cat.districts.some(target =>
@@ -7627,8 +7648,19 @@ function createWindTurbine(x, y, scale) {
                 p.classList.remove('district-tour-dimmed', 'district-tour-highlighted');
                 if (isMatch) {
                     p.style.setProperty('--tour-accent', cat.color);
+                    p.style.stroke = cat.color;
+                    p.style.strokeWidth = '2.6px';
+                    p.style.strokeLinejoin = 'round';
+                    p.style.vectorEffect = 'non-scaling-stroke';
                     p.classList.add('district-tour-highlighted');
+
+                    // Поднимаем выделенный контур поверх соседей, чтобы обводка не обрезалась
+                    if (p.parentNode) p.parentNode.appendChild(p);
                 } else {
+                    p.style.removeProperty('stroke');
+                    p.style.removeProperty('stroke-width');
+                    p.style.removeProperty('stroke-linejoin');
+                    p.style.removeProperty('vector-effect');
                     p.classList.add('district-tour-dimmed');
                 }
             });
