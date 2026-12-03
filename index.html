@@ -424,8 +424,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // 🌫️ Настройки фона
         bgAnimationEnabled: true,
         bgFps: 15,
-        fogIntensity: 55,        // Количество облаков (день)
-        fogSpeed: 0.1,           // Скорость движения облаков
+        fogIntensity: 30,        // Количество облаков (день)
+        fogSpeed: 0.5,           // Скорость движения облаков
         starsIntensity: 100,     // Количество звезд (ночь)
         starTwinkleSpeed: 0.001, // Скорость мерцания звезд
 
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ✈️ Настройки самолета
         planeIntervalMs: 50000,  
         planeDurationMs: 25000,   
-        planeScale: 1.5,         
+        planeScale: 2,         
         planeEndScale: 0.2,       
         planeCurvature: 0.3      
     };
@@ -485,18 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 filter: brightness(1.4); cursor: pointer;
             }
 
-            #theme-toggle {
-                position: fixed; top: 16px; right: 16px;
-                width: 44px; height: 44px; border-radius: 50%;
-                border: none; background: #fff; color: #333;
-                font-size: 20px; cursor: pointer; z-index: 100002;
-                box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-                transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s;
-            }
-            #theme-toggle:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
-            body.dark-mode #theme-toggle { background: #2a2a3a; color: #ffd166; }
-
-     
+                
 /* --- КАРТОЧКА РАЙОНА И ПЕРЕЛИСТЫВАНИЕ --- */
             #flip-overlay {
                 position: fixed; inset: 0; z-index: 100000;
@@ -738,10 +727,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             .yurt-smoke { animation: yurt-smoke 2.5s ease-out infinite; }
 
-           
-            }
-            #theme-toggle:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
-            body.dark-mode #theme-toggle { background: #000000; color: #000000; }
 
             /* --- АНИМАЦИИ ЖИВОТНЫХ --- */
             @keyframes walk-bob {
@@ -811,7 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Генератор чётких, объёмных кучевых облаков (Скакун и Куница)
     function createCloudSprite(type) {
         const offCanvas = document.createElement('canvas');
-        offCanvas.width = 160;
+        offCanvas.width = 260;
         offCanvas.height = 130;
         const octx = offCanvas.getContext('2d');
 
@@ -1224,7 +1209,7 @@ document.addEventListener('DOMContentLoaded', () => {
 if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
 
     // --- ЛОГИКА И ОБНОВЛЕНИЕ ВНЕШНЕГО ВИДА ТУМБЛЕРА ТЕМЫ ---
-    function applyTheme(isDark) {
+    function applyTheme(isDark, saveToStorage = false) {
         document.body.classList.toggle('dark-mode', isDark);
 
         if (isDark) {
@@ -1248,19 +1233,27 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
         }
 
         // Синхронно обновляем оттенки тумблеров эффектов и музыки
-        updateEffectsSwitchUI();
-        updateMusicSwitchUI();
+        if (typeof updateEffectsSwitchUI === 'function') updateEffectsSwitchUI();
+        if (typeof updateMusicSwitchUI === 'function') updateMusicSwitchUI();
 
-        try { localStorage.setItem('bmap-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        if (saveToStorage) {
+            try { localStorage.setItem('bmap-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        }
         if (typeof initParticles === 'function') initParticles();
     }
 
-    let savedDark = false;
-    try { savedDark = localStorage.getItem('bmap-theme') === 'dark'; } catch (e) {}
-    applyTheme(savedDark);
+     // При каждом открытии страницы автоматически ставим тему по времени суток (с 19:00 до 06:00 — ночь)
+    const currentHour = new Date().getHours();
+    const isNightTime = currentHour >= 19 || currentHour < 6;
 
+    // Очищаем старую сохранённую настройку, чтобы авто-режим по времени всегда срабатывал при входе
+    try { localStorage.removeItem('bmap-theme'); } catch (e) {}
+
+    applyTheme(isNightTime, false);
+
+    // Ручное переключение тумблером работает свободно в течение всей сессии
     themeUI.btn.addEventListener('click', () => {
-        applyTheme(!document.body.classList.contains('dark-mode'));
+        applyTheme(!document.body.classList.contains('dark-mode'), false);
     });
 
     /* ================================================================
@@ -1699,7 +1692,7 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
         setTimeout(showTemps, 2000);
     })();
 
-    // --- ЗАГРУЗКА РЕАЛЬНОЙ ПОГОДЫ (Через проверенный формат wttr.in/${lat},${lon}?format=j1) ---
+      // --- ЗАГРУЗКА РЕАЛЬНОЙ ПОГОДЫ (Open-Meteo + резерв wttr.in, без шаблонных строк) ---
     (async function loadBashkortostanWeather() {
         const CACHE_KEY = 'bmap_wttr_j1_v4';
         const CACHE_TTL = 15 * 60 * 1000; // Кэш на 15 минут
@@ -1710,7 +1703,7 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
                 if (!labelObj || typeof rawTemp !== 'number' || isNaN(rawTemp)) return;
                 const temp = Math.round(rawTemp);
                 const sign = temp > 0 ? '+' : '';
-                labelObj.textEl.textContent = `${sign}${temp}°`;
+                labelObj.textEl.textContent = sign + temp + '°';
             });
         }
 
@@ -1726,7 +1719,7 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
             }
         } catch (e) {}
 
-        // 2. Опрашиваем 6 опорных точек Башкортостана по вашим проверенным координатам и ?format=j1
+        // 2. Опорные метеоузлы Башкортостана
         const hubs = [
             { name: 'Уфа',         lat: 54.73, lon: 55.96 },
             { name: 'Белорецк',    lat: 53.96, lon: 58.40 },
@@ -1736,20 +1729,7 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
             { name: 'Октябрьский', lat: 54.48, lon: 53.47 }
         ];
 
-        try {
-            const hubResults = await Promise.all(hubs.map(async hub => {
-                const url = `https://wttr.in/${hub.lat},${hub.lon}?format=j1`;
-                const response = await fetch(url);
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-                const data = await response.json();
-                const current = data?.current_condition?.[0];
-                if (!current || current.temp_C === undefined) throw new Error('Нет данных');
-
-                return { ...hub, temp: parseFloat(current.temp_C) };
-            }));
-
-            // Распределяем реальную температуру по всем 21 городам от ближайшего метеоузла
+        function applyHubTemperatures(hubResults) {
             const temps = cities.map(c => {
                 let nearest = hubResults[0];
                 let minDist = Infinity;
@@ -1767,9 +1747,52 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
             try {
                 localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), temps }));
             } catch (e) {}
-            console.log('✅ Реальная погода по координатам (wttr.in j1) загружена:', temps);
-        } catch (error) {
-            console.error('Не удалось загрузить погоду для городов:', error);
+            return temps;
+        }
+
+        // 3. Основной источник: Open-Meteo (одним быстрым запросом по всем 6 точкам)
+        try {
+            const lats = hubs.map(h => h.lat).join(',');
+            const lons = hubs.map(h => h.lon).join(',');
+            const omUrl = 'https://open-meteo.com' + lats + '&longitude=' + lons + '&current=temperature_2m';
+            const omResp = await fetch(omUrl);
+            if (!omResp.ok) throw new Error('Open-Meteo HTTP ' + omResp.status);
+            const omData = await omResp.json();
+
+            const hubResults = hubs.map((hub, idx) => {
+                const item = Array.isArray(omData) ? omData[idx] : omData;
+                const t = item && item.current ? item.current.temperature_2m : null;
+                if (typeof t !== 'number') throw new Error('Нет данных Open-Meteo');
+                return { name: hub.name, lat: hub.lat, lon: hub.lon, temp: t };
+            });
+
+            const temps = applyHubTemperatures(hubResults);
+            console.log('✅ Погода загружена (Open-Meteo):', temps);
+        } catch (omError) {
+            // 4. Резерв: wttr.in
+            try {
+                const hubResults = await Promise.all(hubs.map(async hub => {
+                    const url = 'https://wttr.in' + hub.lat + ',' + hub.lon + '?format=j1';
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const data = await response.json();
+                    const current = data && data.current_condition ? data.current_condition.at(0) : null;
+                    if (!current || current.temp_C === undefined) throw new Error('Нет данных');
+                    return { name: hub.name, lat: hub.lat, lon: hub.lon, temp: parseFloat(current.temp_C) };
+                }));
+
+                const temps = applyHubTemperatures(hubResults);
+                console.log('✅ Погода загружена (wttr.in):', temps);
+            } catch (wttrError) {
+                try {
+                    const staleRaw = localStorage.getItem(CACHE_KEY);
+                    if (staleRaw) {
+                        const stale = JSON.parse(staleRaw);
+                        if (Array.isArray(stale.temps)) renderTemps(stale.temps);
+                    }
+                } catch (e) {}
+                console.warn('Погодные сервисы временно недоступны:', omError, wttrError);
+            }
         }
     })();
 
@@ -6256,23 +6279,7 @@ spawnRoamingAnimal('Зилаирский',    createRoeDeer, { scale: 0.6, speed
         }, 1500); 
     }
 
-  
-
-// ==========================================
-    // ОДНОКРАТНАЯ ПРОВЕРКА ТЕМЫ ПО ВРЕМЕНИ ПРИ ЗАПУСКЕ
-    // ==========================================
-    (function initInitialTheme() {
-        const currentHour = new Date().getHours();
-        const isNight = currentHour >= 19 || currentHour < 8;
-
-        document.body.classList.toggle('dark-mode', isNight);
-
-        // Если на странице есть кнопка темы, сразу ставим ей актуальную иконку
-        const themeBtn = document.getElementById('theme-toggle');
-        if (themeBtn) {
-            themeBtn.textContent = isNight ? '☀️' : '🌙';
-        }
-    })();
+ 
 
 // =========================================================================
     // УНИВЕРСАЛЬНЫЙ ГЕНЕРАТОР ВОДОХРАНИЛИЩ (Павловское + Нугушское с настройкой размера)
@@ -7689,10 +7696,303 @@ function createWindTurbine(x, y, scale) {
 
         resetBtn.addEventListener('click', () => applyTourFilter(null));
 
+// =====================================================================
+        // 5. СПРАВОЧНИК ДОСТОПРИМЕЧАТЕЛЬНОСТЕЙ БАШКОРТОСТАНА + ЖИВОЙ ПОИСК
+        // =====================================================================
+        const ATTRACTIONS_DIRECTORY = [
+            // Белорецкий
+            { name: 'Гора Большой Иремель', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'Скалы Айгир (Зубы Шурале)', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'Инзерские зубчатки', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'Гора Малиновая', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'ГЛЦ «Абзаково»', district: 'Белорецкий', cat: '🎿 Горнолыжки' },
+            { name: 'ГЛЦ «Мраткино»', district: 'Белорецкий', cat: '🎿 Горнолыжки' },
+            { name: 'Санаторий «Ассы»', district: 'Белорецкий', cat: '♨️ Санатории' },
+            { name: 'Розовые скалы (Кызылташ)', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'Синие скалы (Кульсугадыташ)', district: 'Белорецкий', cat: '🏔️ Горы' },
+            { name: 'Водопад Атыш (подземный)', district: 'Белорецкий', cat: '💧 Озёра и водопады' },
+            { name: 'Южно-Уральский заповедник', district: 'Белорецкий', cat: '🌲 Заповедники' },
+            { name: 'Сплав по реке Инзер', district: 'Белорецкий', cat: '🚣 Сплавы' },
+
+            // Бурзянский
+            { name: 'Пещера Шульган-Таш (Капова)', district: 'Бурзянский', cat: '🦇 Пещеры' },
+            { name: 'Заповедник «Шульган-Таш» (бортевой мёд)', district: 'Бурзянский', cat: '🌲 Заповедники' },
+            { name: 'Башкирский государственный заповедник', district: 'Бурзянский', cat: '🌲 Заповедники' },
+            { name: 'Скала Кабан-Таш', district: 'Бурзянский', cat: '🏔️ Горы' },
+            { name: 'Сплав по реке Белой (Агидель)', district: 'Бурзянский', cat: '🚣 Сплавы' },
+            { name: 'Пещера Сказка', district: 'Бурзянский', cat: '🦇 Пещеры' },
+
+            // Абзелиловский
+            { name: 'Озеро Якты-Куль (Банное)', district: 'Абзелиловский', cat: '💧 Озёра' },
+            { name: 'ГЛЦ «Банное» (Металлург-Магнитогорск)', district: 'Абзелиловский', cat: '🎿 Горнолыжки' },
+            { name: 'Санаторий «Якты-Куль»', district: 'Абзелиловский', cat: '♨️ Санатории' },
+            { name: 'Хребет Крыктытау (скала Чёртов палец)', district: 'Абзелиловский', cat: '🏔️ Горы' },
+            { name: 'Водопад Могак', district: 'Абзелиловский', cat: '💧 Озёра' },
+
+            // Учалинский
+            { name: 'Хребет Нурали', district: 'Учалинский', cat: '🏔️ Горы' },
+            { name: 'Исток реки Белой (Агидель)', district: 'Учалинский', cat: '💧 Озёра' },
+            { name: 'Озеро Аушкуль и гора Ауштау', district: 'Учалинский', cat: '🏔️ Горы' },
+            { name: 'Ахуновские менгиры (Башкирский Стоунхендж)', district: 'Учалинский', cat: '🏛️ Этно и история' },
+
+            // Баймакский
+            { name: 'Водопад Гадельша (Ибрагимовский)', district: 'Баймакский', cat: '💧 Озёра' },
+            { name: 'Озеро Талкас', district: 'Баймакский', cat: '💧 Озёра' },
+            { name: 'Хребет Ирендык', district: 'Баймакский', cat: '🏔️ Горы' },
+            { name: 'Село Темясово (первая столица Башкортостана)', district: 'Баймакский', cat: '🏛️ Этно и история' },
+            { name: 'Озеро Графское', district: 'Баймакский', cat: '💧 Озёра' },
+
+            // Ишимбайский
+            { name: 'Шихан Торатау (Геопарк Торатау)', district: 'Ишимбайский', cat: '🏔️ Горы' },
+            { name: 'Водопад Кук-Караук', district: 'Ишимбайский', cat: '💧 Озёра' },
+            { name: 'Скала Калим-Ускан и пещера Салавата Юлаева', district: 'Ишимбайский', cat: '🦇 Пещеры' },
+            { name: 'ГЛЦ «Куш-Тау»', district: 'Ишимбайский', cat: '🎿 Горнолыжки' },
+
+            // Стерлитамакский
+            { name: 'Шихан Юрактау', district: 'Стерлитамакский', cat: '🏔️ Горы' },
+            { name: 'Шихан Куштау', district: 'Стерлитамакский', cat: '🏔️ Горы' },
+
+            // Гафурийский
+            { name: 'Киндерлинская пещера (Победы)', district: 'Гафурийский', cat: '🦇 Пещеры' },
+            { name: 'Санаторий «Красноусольск» и минеральные источники', district: 'Гафурийский', cat: '♨️ Санатории' },
+            { name: 'Скала Уклы-Кая и река Зилим', district: 'Гафурийский', cat: '🚣 Сплавы' },
+            { name: 'Скала Мамбет (Толпарово)', district: 'Гафурийский', cat: '🏔️ Горы' },
+
+            // Архангельский
+            { name: 'Аскинская ледяная пещера', district: 'Архангельский', cat: '🦇 Пещеры' },
+            { name: 'Абзановский водопад (Зеркальный)', district: 'Архангельский', cat: '💧 Озёра' },
+            { name: 'Гора Арвякрязь', district: 'Архангельский', cat: '🏔️ Горы' },
+
+            // Мелеузовский и Кугарчинский
+            { name: 'Нугушское водохранилище', district: 'Мелеузовский', cat: '💧 Озёра' },
+            { name: 'Водопад Куперля и Карстов мост', district: 'Мелеузовский', cat: '💧 Озёра' },
+            { name: 'Национальный парк «Башкирия»', district: 'Мелеузовский', cat: '🌲 Заповедники' },
+            { name: 'Воскресенский медеплавильный завод (арт-центр)', district: 'Мелеузовский', cat: '🏛️ Этно и история' },
+            { name: 'Мурадымовское ущелье и Новомурадымовская пещера', district: 'Кугарчинский', cat: '🦇 Пещеры' },
+            { name: 'Юмагузинское водохранилище', district: 'Кугарчинский', cat: '💧 Озёра' },
+
+            // Давлекановский и Туймазинский
+            { name: 'Озеро Аслыкуль (самое большое озеро РБ)', district: 'Давлекановский', cat: '💧 Озёра' },
+            { name: 'Водопад Шарлама', district: 'Давлекановский', cat: '💧 Озёра' },
+            { name: 'Озеро Кандрыкуль и ГЛЦ «Кандрыкуль»', district: 'Туймазинский', cat: '🎿 Горнолыжки' },
+
+            // Салаватский и Дуванский
+            { name: 'Курорт «Янган-Тау» (Геопарк Янган-Тау)', district: 'Салаватский', cat: '♨️ Санатории' },
+            { name: 'Идрисовская пещера и сплав по реке Ай', district: 'Салаватский', cat: '🚣 Сплавы' },
+            { name: 'Большие Айские притёсы', district: 'Салаватский', cat: '🏔️ Горы' },
+            { name: 'Источник Кургазак', district: 'Салаватский', cat: '♨️ Санатории' },
+            { name: 'Сабакай-Камень (скала-останец)', district: 'Дуванский', cat: '🏔️ Горы' },
+
+            // Нуримановский и Караидельский
+            { name: 'Источник Красный Ключ (крупнейший в России)', district: 'Нуримановский', cat: '💧 Озёра' },
+            { name: 'Павловское водохранилище и ГЛЦ «Павловский парк»', district: 'Нуримановский', cat: '🎿 Горнолыжки' },
+            { name: 'Успенский Свято-Георгиевский монастырь «Святые кустики»', district: 'Благовещенский', cat: '🏛️ Этно и история' },
+            { name: 'Залив Айдос и Павловка (Караидель)', district: 'Караидельский', cat: '🚣 Сплавы' },
+
+            // Уфа и Чишминский
+            { name: 'Памятник Салавату Юлаеву и набережная Белой', district: 'Уфа', cat: '🏛️ Этно и история' },
+            { name: 'Музей археологии и этнографии (Золото сарматов)', district: 'Уфа', cat: '🏛️ Этно и история' },
+            { name: 'ГЛЦ «Ак-Йорт» и «Олимпик-Парк» (Уфа)', district: 'Уфа', cat: '🎿 Горнолыжки' },
+            { name: 'Санаторий «Юматово»', district: 'Уфа', cat: '♨️ Санатории' },
+            { name: 'Мавзолей Тура-хана и Евразийский музей кочевых цивилизаций', district: 'Чишминский', cat: '🏛️ Этно и история' },
+            { name: 'Мавзолей Хусейн-бека', district: 'Чишминский', cat: '🏛️ Этно и история' },
+
+            // Север и Запад (Аскинский, Бирский, Краснокамский, Белебеевский, Кармаскалинский)
+            { name: 'Санаторий «Танып»', district: 'Аскинский', cat: '♨️ Санатории' },
+            { name: 'Купеческий город Бирск и озеро Шамсутдин', district: 'Бирский', cat: '🏛️ Этно и история' },
+            { name: 'Николо-Берёзовка (Никольский храм)', district: 'Краснокамский', cat: '🏛️ Этно и история' },
+            { name: 'Аксаковский историко-культурный центр (Надеждино)', district: 'Белебеевский', cat: '🏛️ Этно и история' },
+            { name: 'Голубое озеро (Зянгяр-Куль)', district: 'Кармаскалинский', cat: '💧 Озёра' }
+        ];
+
+        // Создаём поисковую строку внутри островка
+        const searchWrap = document.createElement('div');
+        searchWrap.style.cssText = 'position: relative; margin-bottom: 10px; width: 100%;';
+
+        const searchInput = document.createElement('input');
+        searchInput.type = 'text';
+        searchInput.placeholder = '🔍 Найти место (Айгир, Шульган-Таш...)';
+        searchInput.style.cssText = `
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 30px 8px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.12);
+            color: inherit;
+            font-size: 12.5px;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        `;
+
+function syncSearchInputTheme() {
+            const isDark = document.body.classList.contains('dark-mode');
+            searchInput.style.color = isDark ? '#ffffff' : '#1e272e';
+            searchInput.style.background = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.85)';
+            searchInput.style.borderColor = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.15)';
+        }
+        syncSearchInputTheme();
+        new MutationObserver(syncSearchInputTheme).observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+
+        const clearSearchBtn = document.createElement('button');
+        clearSearchBtn.type = 'button';
+        clearSearchBtn.textContent = '✕';
+        clearSearchBtn.style.cssText = `
+            position: absolute;
+            right: 7px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.65;
+            cursor: pointer;
+            font-size: 13px;
+            display: none;
+            padding: 2px 5px;
+        `;
+
+        const resultsDropdown = document.createElement('div');
+        resultsDropdown.style.cssText = `
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            max-height: 210px;
+            overflow-y: auto;
+            background: rgba(22, 26, 38, 0.96);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 11px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            z-index: 100010;
+            display: none;
+        `;
+
+        function highlightSingleDistrict(item) {
+            applyTourFilter(null);
+            resetBtn.classList.add('visible');
+
+            const districtPaths = svg.querySelectorAll('[data-district-name]');
+            let matchedPath = null;
+
+            districtPaths.forEach(p => {
+                const dName = (p.dataset.districtName || '').trim();
+                const isTarget = dName.toLowerCase() === item.district.toLowerCase();
+                p.classList.remove('district-tour-dimmed', 'district-tour-highlighted');
+
+                if (isTarget) {
+                    matchedPath = p;
+                    p.style.setProperty('--tour-accent', '#ffbe0b');
+                    p.style.stroke = '#ffbe0b';
+                    p.style.strokeWidth = '3px';
+                    p.style.strokeLinejoin = 'round';
+                    p.style.vectorEffect = 'non-scaling-stroke';
+                    p.classList.add('district-tour-highlighted');
+                    if (p.parentNode) p.parentNode.appendChild(p);
+                } else {
+                    p.style.removeProperty('stroke');
+                    p.style.removeProperty('stroke-width');
+                    p.classList.add('district-tour-dimmed');
+                }
+            });
+
+            const areaTitle = item.district === 'Уфа' ? 'г. Уфа и окрестности' : `${item.district} район`;
+            hintBox.innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <div><strong style="color:#ffbe0b;">📍 ${item.name}</strong><br><span style="opacity:0.85;">Расположение: <b>${areaTitle}</b> (${item.cat})</span></div>
+                    ${matchedPath ? `<button type="button" id="open-found-district-btn" style="align-self:flex-start; padding:5px 10px; border-radius:8px; border:none; background:#ffbe0b; color:#1a1a1a; font-weight:700; font-size:11.5px; cursor:pointer;">Открыть карточку района →</button>` : ''}
+                </div>
+            `;
+
+            const openBtn = document.getElementById('open-found-district-btn');
+            if (openBtn && matchedPath) {
+                openBtn.addEventListener('click', () => {
+                    matchedPath.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                });
+            }
+        }
+
+        function renderSearchResults(query) {
+            const q = query.trim().toLowerCase();
+            clearSearchBtn.style.display = q.length > 0 ? 'block' : 'none';
+
+            if (q.length < 2) {
+                resultsDropdown.style.display = 'none';
+                resultsDropdown.innerHTML = '';
+                return;
+            }
+
+            const matches = ATTRACTIONS_DIRECTORY.filter(item =>
+                item.name.toLowerCase().includes(q) || item.district.toLowerCase().includes(q)
+            ).slice(0, 8);
+
+            if (matches.length === 0) {
+                resultsDropdown.innerHTML = '<div style="padding:10px 12px; font-size:12px; opacity:0.7;">Ничего не найдено</div>';
+                resultsDropdown.style.display = 'block';
+                return;
+            }
+
+            resultsDropdown.innerHTML = '';
+            matches.forEach(item => {
+                const row = document.createElement('div');
+                row.style.cssText = `
+                    padding: 8px 11px;
+                    cursor: pointer;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                    font-size: 12px;
+                    transition: background 0.15s ease;
+                `;
+                const areaLabel = item.district === 'Уфа' ? 'г. Уфа' : `${item.district} р-н`;
+                row.innerHTML = `<div style="font-weight:600; color:#ffd166;">${item.name}</div><div style="font-size:11px; opacity:0.78;">${areaLabel} · ${item.cat}</div>`;
+
+                row.addEventListener('mouseenter', () => { row.style.background = 'rgba(255, 255, 255, 0.12)'; });
+                row.addEventListener('mouseleave', () => { row.style.background = 'transparent'; });
+                row.addEventListener('click', () => {
+                    searchInput.value = item.name;
+                    resultsDropdown.style.display = 'none';
+                    highlightSingleDistrict(item);
+                });
+
+                resultsDropdown.appendChild(row);
+            });
+
+            resultsDropdown.style.display = 'block';
+        }
+
+        searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
+        searchInput.addEventListener('focus', () => {
+            if (searchInput.value.trim().length >= 2) renderSearchResults(searchInput.value);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            clearSearchBtn.style.display = 'none';
+            resultsDropdown.style.display = 'none';
+            applyTourFilter(null);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchWrap.contains(e.target)) {
+                resultsDropdown.style.display = 'none';
+            }
+        });
+
+        searchWrap.appendChild(searchInput);
+        searchWrap.appendChild(clearSearchBtn);
+        searchWrap.appendChild(resultsDropdown);
+        island.appendChild(searchWrap);
+
+
         island.appendChild(grid);
         island.appendChild(hintBox);
         document.body.appendChild(island);
     })();
+
+
 
 
  // ==========================================
