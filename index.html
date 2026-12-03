@@ -968,25 +968,34 @@ document.addEventListener('DOMContentLoaded', () => {
        ================================================================ */
 
    
-    // Вспомогательная фабрика для создания одинаковых стильных тумблеров
-    function createModernToggle({ id, rightPx, iconLeft, iconRight, initialTooltip }) {
+    const isMobileToggle = window.innerWidth <= 768;
+    const TOGGLE_KNOB_SHIFT = isMobileToggle ? 21 : 32; // Сдвиг кружка (на телефоне 21px, на ПК 32px)
+
+    function createModernToggle({ id, rightPx, mobileRightPx, iconLeft, iconRight, initialTooltip }) {
+        const w = isMobileToggle ? 52 : 76;
+        const h = isMobileToggle ? 30 : 44;
+        const knobSize = isMobileToggle ? 24 : 35;
+        const topPos = isMobileToggle ? 10 : 16;
+        const actualRight = isMobileToggle ? mobileRightPx : rightPx;
+
         const btn = document.createElement('button');
         btn.id = id;
+        btn.type = 'button';
         btn.setAttribute('aria-label', initialTooltip);
         btn.style.cssText = `
             position: fixed;
-            top: 16px;
-            right: ${rightPx}px;
-            width: 76px;
-            height: 44px;
-            border-radius: 22px;
+            top: ${topPos}px;
+            right: ${actualRight}px;
+            width: ${w}px;
+            height: ${h}px;
+            border-radius: ${h / 2}px;
             border: 1.5px solid rgba(9, 132, 227, 0.35);
             cursor: pointer;
             z-index: 100002;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 8px;
+            padding: 0 ${isMobileToggle ? 6 : 8}px;
             box-sizing: border-box;
             transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.25s ease, transform 0.2s ease;
             outline: none;
@@ -994,26 +1003,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const bgLeft = document.createElement('span');
         bgLeft.textContent = iconLeft;
-        bgLeft.style.cssText = 'font-size: 14px; opacity: 0.85; pointer-events: none;';
+        bgLeft.style.cssText = `font-size: ${isMobileToggle ? 10 : 14}px; opacity: 0.85; pointer-events: none;`;
 
         const bgRight = document.createElement('span');
         bgRight.textContent = iconRight;
-        bgRight.style.cssText = 'font-size: 14px; opacity: 0.65; pointer-events: none;';
+        bgRight.style.cssText = `font-size: ${isMobileToggle ? 10 : 14}px; opacity: 0.65; pointer-events: none;`;
 
         const knob = document.createElement('div');
         knob.style.cssText = `
             position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 35px;
-            height: 35px;
+            top: 2px;
+            left: 2.5px;
+            width: ${knobSize}px;
+            height: ${knobSize}px;
             border-radius: 50%;
             background: #ffffff;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 17px;
+            font-size: ${isMobileToggle ? 12 : 17}px;
             transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
             pointer-events: none;
         `;
@@ -1022,7 +1031,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tooltip.textContent = initialTooltip;
         tooltip.style.cssText = `
             position: absolute;
-            top: 52px;
+            top: ${h + 6}px;
             right: 0;
             background: rgba(25, 28, 38, 0.92);
             color: #ffffff;
@@ -1046,11 +1055,12 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.appendChild(tooltip);
         document.body.appendChild(btn);
 
-        // Плавный ховер и появление подсказки
         btn.addEventListener('mouseenter', () => {
             btn.style.transform = 'scale(1.04)';
-            tooltip.style.opacity = '1';
-            tooltip.style.transform = 'translateY(0)';
+            if (!isMobileToggle) {
+                tooltip.style.opacity = '1';
+                tooltip.style.transform = 'translateY(0)';
+            }
         });
         btn.addEventListener('mouseleave', () => {
             btn.style.transform = 'scale(1)';
@@ -1061,28 +1071,31 @@ document.addEventListener('DOMContentLoaded', () => {
         return { btn, knob, tooltip };
     }
 
-    // 1. Создаем ТУМБЛЕР МУЗЫКИ (слева от эффектов, right: 192px)
+    // 1. Создаем ТУМБЛЕР МУЗЫКИ (ПК: right 192px | Телефон: right 132px)
     const musicUI = createModernToggle({
         id: 'music-toggle',
         rightPx: 192,
+        mobileRightPx: 132,
         iconLeft: '🎵',
         iconRight: '🔇',
         initialTooltip: 'Включить музыку (курай)'
     });
 
-    // 2. Создаем ТУМБЛЕР ЭФФЕКТОВ (в центре, right: 104px)
+    // 2. Создаем ТУМБЛЕР ЭФФЕКТОВ (ПК: right 104px | Телефон: right 72px)
     const effectsUI = createModernToggle({
         id: 'effects-toggle',
         rightPx: 104,
+        mobileRightPx: 72,
         iconLeft: '✨',
         iconRight: '💤',
         initialTooltip: 'Отключить эффекты'
     });
 
-    // 3. Создаем ТУМБЛЕР ТЕМЫ (справа в углу, right: 16px)
+    // 3. Создаем ТУМБЛЕР ТЕМЫ (ПК: right 16px | Телефон: right 12px)
     const themeUI = createModernToggle({
         id: 'theme-toggle',
         rightPx: 16,
+        mobileRightPx: 12,
         iconLeft: '☀️',
         iconRight: '🌙',
         initialTooltip: 'Включить ночной режим'
@@ -1098,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDark = document.body.classList.contains('dark-mode');
 
         if (musicEnabled) {
-            musicUI.knob.style.transform = 'translateX(32px)';
+            musicUI.knob.style.transform = 'translateX(${TOGGLE_KNOB_SHIFT}px)';
             musicUI.knob.textContent = '🎵';
             musicUI.knob.style.background = '#ffffff';
             musicUI.btn.style.background = isDark
@@ -1145,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDark = document.body.classList.contains('dark-mode');
 
         if (effectsEnabled) {
-            effectsUI.knob.style.transform = 'translateX(32px)';
+            effectsUI.knob.style.transform = 'translateX(${TOGGLE_KNOB_SHIFT}px)';
             effectsUI.knob.textContent = '✨';
             effectsUI.knob.style.background = '#ffffff';
             effectsUI.btn.style.background = isDark
@@ -1213,7 +1226,7 @@ if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibi
         document.body.classList.toggle('dark-mode', isDark);
 
         if (isDark) {
-            themeUI.knob.style.transform = 'translateX(32px)';
+            themeUI.knob.style.transform = 'translateX(${TOGGLE_KNOB_SHIFT}px)';
             themeUI.knob.textContent = '🌙';
             themeUI.knob.style.background = '#2a2a3e';
             themeUI.btn.style.background = 'linear-gradient(135deg, #1e1e2f, #3c3b6e)';
@@ -7575,7 +7588,7 @@ function createWindTurbine(x, y, scale) {
         `;
         document.head.appendChild(style);
 
-        // 3. СБОРКА ОСТРОВКА
+          // 3. СБОРКА ОСТРОВКА
         const island = document.createElement('div');
         island.id = 'tourist-helper-island';
 
@@ -7592,7 +7605,12 @@ function createWindTurbine(x, y, scale) {
 
         header.appendChild(title);
         header.appendChild(resetBtn);
-        island.appendChild(header);
+
+        // На мобильных устройствах убираем верхнюю шапку «Куда поехать», чтобы экономить место по высоте
+        const isMobileView = window.innerWidth <= 768;
+        if (!isMobileView) {
+            island.appendChild(header);
+        }
 
         const grid = document.createElement('div');
         grid.className = 'ti-grid';
