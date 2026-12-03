@@ -26,7 +26,8 @@ html, body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
-    .map-container {
+    .map-container,
+    #bashkortostan-flip-container {
         position: relative;
         width: 95%;
         max-width: 1000px;
@@ -34,7 +35,20 @@ html, body {
         display: flex;
         justify-content: center;
         align-items: center;
-        /* Убрали тяжёлый live-фильтр drop-shadow, который заставлял GPU перерисовывать всю карту 144 раза в секунду */
+    }
+
+    @media (max-width: 768px) {
+        body {
+            align-items: flex-start !important; /* Прижимаем к верхнему краю экрана по вертикали */
+            padding-top: 4px !important;
+        }
+
+        .map-container,
+        #bashkortostan-flip-container {
+            margin-top: -12px !important; /* Компенсируем пустой верхний воздух самого SVG */
+            width: 94vw !important;
+            max-width: 415px !important;
+        }
     }
 
     svg { 
@@ -217,27 +231,7 @@ html, body {
             overflow: hidden !important;
         }
 
-        .map-container {
-            position: relative !important;
-            top: 0 !important;
-            margin-top: -18px !important; /* Срезаем встроенный верхний отступ самого холста карты */
-            padding-top: 0 !important;
-            display: flex !important;
-            align-items: flex-start !important;
-            justify-content: center !important;
-            width: 100vw !important;
-            height: calc(100dvh - 125px) !important;
-            max-height: calc(100dvh - 125px) !important;
-        }
-
-        #bashkortostan-map {
-            width: 100% !important;
-            height: 100% !important;
-            max-height: 100% !important;
-            margin-top: 0 !important;
-            padding-top: 0 !important;
-        }
-    }
+      
 
 </style>
 </head>
