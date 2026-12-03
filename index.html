@@ -160,6 +160,7 @@ html, body {
     /* ==========================================
        СКРЫВАЕМ КНОПКИ И ОСТРОВОК ПРИ ОТКРЫТОМ ПОПАПЕ РАЙОНА
        ========================================== */
+    body.popup-active #mobile-controls-dock,
     body.popup-active #tourist-helper-island,
     body.popup-active #music-toggle,
     body.popup-active #effects-toggle,
@@ -1219,7 +1220,97 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     effectsUI.btn.addEventListener('click', toggleEffects);
-if (typeof window.syncKuraistVisibility === 'function') window.syncKuraistVisibility();
+
+ // =========================================================================
+    // ВЫДВИЖНАЯ ПАНЕЛЬ ТУМБЛЕРОВ ДЛЯ МОБИЛЬНОЙ ВЕРСИИ (ПО УМОЛЧАНИЮ СПРЯТАНА)
+    // =========================================================================
+    if (window.innerWidth <= 768) {
+        let isControlsOpen = false;
+
+        // 1. Общий контейнер-док справа сверху
+        const dock = document.createElement('div');
+        dock.id = 'mobile-controls-dock';
+        dock.style.cssText = `
+            position: fixed;
+            top: 10px;
+            right: 0;
+            z-index: 100003;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px 5px 6px;
+            border-radius: 24px 0 0 24px;
+            background: rgba(25, 28, 38, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-right: none;
+            box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.28);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        `;
+
+        // 2. Язычок-стрелка для выдвижения панели
+        const tabBtn = document.createElement('button');
+        tabBtn.type = 'button';
+        tabBtn.setAttribute('aria-label', 'Открыть панель управления');
+        tabBtn.innerHTML = '◀';
+        tabBtn.style.cssText = `
+            width: 28px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        `;
+
+        dock.appendChild(tabBtn);
+
+        // 3. Переносим все 3 тумблера внутрь выдвижной панели и сбрасываем их fixed-координаты
+        [musicUI.btn, effectsUI.btn, themeUI.btn].forEach(btn => {
+            btn.style.position = 'relative';
+            btn.style.top = 'auto';
+            btn.style.right = 'auto';
+            btn.style.flexShrink = '0';
+            dock.appendChild(btn);
+        });
+
+        document.body.appendChild(dock);
+
+        // 4. Сдвигаем панель вправо так, чтобы снаружи торчал только язычок со стрелкой (36px)
+        function updateDockPosition() {
+            const hiddenShift = Math.max(0, dock.offsetWidth - 36);
+            dock.style.transform = isControlsOpen
+                ? 'translateX(0px)'
+                : `translateX(${hiddenShift}px)`;
+            tabBtn.innerHTML = isControlsOpen ? '▶' : '◀';
+        }
+
+        // Вычисляем ширину после отрисовки в DOM
+        requestAnimationFrame(updateDockPosition);
+
+        tabBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            isControlsOpen = !isControlsOpen;
+            updateDockPosition();
+        });
+
+        // Закрываем панель при тапе на карту мимо дока
+        document.addEventListener('click', (e) => {
+            if (isControlsOpen && !dock.contains(e.target)) {
+                isControlsOpen = false;
+                updateDockPosition();
+            }
+        });
+    }
+
 
     // --- ЛОГИКА И ОБНОВЛЕНИЕ ВНЕШНЕГО ВИДА ТУМБЛЕРА ТЕМЫ ---
     function applyTheme(isDark, saveToStorage = false) {
