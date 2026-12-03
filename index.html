@@ -202,6 +202,31 @@ html, body {
         transform-origin: 0px 0px;
         animation: spin-rotor 4s linear infinite;
     }
+
+/* ==========================================
+       ПОДНИМАЕМ КАРТУ ВЫШЕ НА МОБИЛЬНЫХ УСТРОЙСТВАХ
+       ========================================== */
+    @media (max-width: 768px) {
+        body {
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            padding-top: 4px !important;
+        }
+
+        #map-container,
+        .map-wrapper,
+        body > svg {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+            align-self: flex-start !important;
+        }
+
+        body > svg {
+            max-height: calc(100dvh - 135px) !important; /* Оставляем снизу место только под компактный островок поиска */
+            width: 100vw !important;
+        }
+    }
+
 </style>
 </head>
 <body>
@@ -1249,9 +1274,31 @@ document.addEventListener('DOMContentLoaded', () => {
             transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         `;
 
-        // 2. Язычок-стрелка для выдвижения панели
+       // 2. Язычок-стрелка с мягкой пульсирующей подсказкой (пока панель закрыта)
+        const dockPulseStyle = document.createElement('style');
+        dockPulseStyle.textContent = `
+            @keyframes mobileDockArrowPulse {
+                0%, 100% {
+                    opacity: 0.55;
+                    transform: translateX(0px) scale(1);
+                    text-shadow: 0 0 0px rgba(255, 209, 102, 0);
+                }
+                50% {
+                    opacity: 1;
+                    transform: translateX(-2.5px) scale(1.15);
+                    text-shadow: 0 0 8px rgba(255, 209, 102, 0.85);
+                }
+            }
+            #mobile-controls-dock .dock-arrow-pulse {
+                animation: mobileDockArrowPulse 2.2s ease-in-out infinite !important;
+                color: #ffd166 !important;
+            }
+        `;
+        document.head.appendChild(dockPulseStyle);
+
         const tabBtn = document.createElement('button');
         tabBtn.type = 'button';
+        tabBtn.className = 'dock-arrow-pulse';
         tabBtn.setAttribute('aria-label', 'Открыть панель управления');
         tabBtn.innerHTML = '◀';
         tabBtn.style.cssText = `
@@ -1259,7 +1306,7 @@ document.addEventListener('DOMContentLoaded', () => {
             height: 30px;
             border: none;
             background: transparent;
-            color: #ffffff;
+            color: #ffd166;
             font-size: 13px;
             font-weight: 700;
             display: flex;
@@ -1291,6 +1338,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? 'translateX(0px)'
                 : `translateX(${hiddenShift}px)`;
             tabBtn.innerHTML = isControlsOpen ? '▶' : '◀';
+            // Мигание активно только в закрытом состоянии
+            tabBtn.classList.toggle('dock-arrow-pulse', !isControlsOpen);
+             if (isControlsOpen) {
+                tabBtn.style.color = '#ffffff';
+            }
         }
 
         // Вычисляем ширину после отрисовки в DOM
@@ -1310,7 +1362,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
 
     // --- ЛОГИКА И ОБНОВЛЕНИЕ ВНЕШНЕГО ВИДА ТУМБЛЕРА ТЕМЫ ---
     function applyTheme(isDark, saveToStorage = false) {
