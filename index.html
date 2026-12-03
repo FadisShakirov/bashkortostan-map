@@ -203,7 +203,7 @@ html, body {
         animation: spin-rotor 4s linear infinite;
     }
 
-/* ==========================================
+ /* ==========================================
        ПОДНИМАЕМ КАРТУ ВЫШЕ НА МОБИЛЬНЫХ УСТРОЙСТВАХ
        ========================================== */
     @media (max-width: 768px) {
@@ -212,20 +212,30 @@ html, body {
             flex-direction: column !important;
             align-items: center !important;
             justify-content: flex-start !important;
-            padding-top: 2px !important;
+            padding-top: 0 !important;
             margin-top: 0 !important;
+            overflow: hidden !important;
         }
 
-        /* Любой контейнер с картой и сам главный SVG прижимаются к верхнему краю */
-        body > div:has(> svg),
-        svg#bashkortostan-map,
-        body svg:first-of-type {
+        .map-container {
+            position: relative !important;
+            top: 0 !important;
+            margin-top: -18px !important; /* Срезаем встроенный верхний отступ самого холста карты */
+            padding-top: 0 !important;
+            display: flex !important;
+            align-items: flex-start !important;
+            justify-content: center !important;
+            width: 100vw !important;
+            height: calc(100dvh - 125px) !important;
+            max-height: calc(100dvh - 125px) !important;
+        }
+
+        #bashkortostan-map {
+            width: 100% !important;
+            height: 100% !important;
+            max-height: 100% !important;
             margin-top: 0 !important;
             padding-top: 0 !important;
-            align-self: flex-start !important;
-            height: calc(100dvh - 135px) !important;
-            max-height: calc(100dvh - 135px) !important;
-            width: 100vw !important;
         }
     }
 
@@ -9548,20 +9558,8 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-if (window.innerWidth <= 768 && typeof svg !== 'undefined' && svg) {
+ if (window.innerWidth <= 768 && typeof svg !== 'undefined' && svg) {
         svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
-        svg.style.setProperty('margin-top', '0px', 'important');
-        svg.style.setProperty('top', '0px', 'important');
-        svg.style.setProperty('height', 'calc(100dvh - 135px)', 'important');
-
-        const mapParent = svg.parentElement;
-        if (mapParent && mapParent !== document.body) {
-            mapParent.style.setProperty('align-items', 'flex-start', 'important');
-            mapParent.style.setProperty('justify-content', 'flex-start', 'important');
-            mapParent.style.setProperty('padding-top', '4px', 'important');
-            mapParent.style.setProperty('top', '0px', 'important');
-            mapParent.style.setProperty('transform', 'none', 'important');
-        }
     }
  
 </script>
